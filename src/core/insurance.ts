@@ -1,6 +1,6 @@
 // 4대보험 (근로자·사업주 월 부담). 식과 예시는 docs/FORMULAS.md §2
 import type { Rates } from "./rates.ts";
-import { npsLimitsAt } from "./rates.ts";
+import { ltcPremium, npsLimitsAt } from "./rates.ts";
 import type { CompanySize, Line, Notice } from "./types.ts";
 import { clamp, floor10, floor1000, mulPpm, pct, ppm } from "./money.ts";
 
@@ -65,8 +65,8 @@ export function calcInsurance(rates: Rates, input: InsuranceInput): InsuranceRes
     else if (h < rates.nhis.premiumMin) nhisBadge = "하한 적용";
     nhisHalf = floor10(H * rates.nhis.workerShare);
   }
-  // 장기요양 = 건강보험료 × (장기요양보험료율 ÷ 건강보험료율)
-  const ltcHalf = floor10(Math.floor((nhisHalf * ppm(rates.nhis.ltc.rate)) / ppm(rates.nhis.rate)));
+  // 장기요양 = 건강보험료 × (장기요양보험료율 ÷ 건강보험료율, 소수점 다섯째 자리 반올림)
+  const ltcHalf = ltcPremium(rates, nhisHalf, input.asOf);
 
   // 고용보험
   const size: CompanySize = input.size ?? "lt150";

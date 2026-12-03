@@ -2,7 +2,7 @@
 import type rates2026Type from "../../data/rates/2026/rates.json";
 import type withholding2026Type from "../../data/rates/2026/withholding.json";
 import { RAW } from "./registry.generated.ts";
-import { isIsoDate } from "./money.ts";
+import { floor10, isIsoDate, ppm } from "./money.ts";
 import type { Notice } from "./types.ts";
 
 export type Rates = typeof rates2026Type;
@@ -104,6 +104,19 @@ export function npsLimitsAt(rates: Rates, asOf: string): { min: number; max: num
   let pick = list[0]!;
   for (const l of list) if (l.from <= asOf) pick = l;
   return pick;
+}
+
+/**
+ * 장기요양보험료 = ⌊건강보험료 × (장기요양보험료율 ÷ 건강보험료율)⌋₁₀.
+ * 노인장기요양보험법 제9조제1항(2026.5.26 개정, 법률 제21690호)에 따라 `ratioRoundFrom` 이후 보험료는
+ * 그 비율을 소수점 이하 다섯째 자리에서 반올림(만분율 정수)해 곱한다. 그 전 기준일은 반올림하지 않은 비율.
+ */
+export function ltcPremium(rates: Rates, nhisPremium: number, asOf: string): number {
+  const n = ppm(rates.nhis.ltc.rate);
+  const d = ppm(rates.nhis.rate);
+  if (asOf < rates.nhis.ltc.ratioRoundFrom) return floor10(Math.floor((nhisPremium * n) / d));
+  const ratio = Math.floor((2 * n * 10_000 + d) / (2 * d)); // 만분율, 반올림
+  return floor10(Math.floor((nhisPremium * ratio) / 10_000));
 }
 
 /** 요율 세트와 기준일에 따라 결과 위에 붙일 안내 (잠정 요율·간이세액표 시행 전 날짜·대체 연도) */

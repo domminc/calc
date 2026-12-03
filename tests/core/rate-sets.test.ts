@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RATE_SETS, SUPPORTED_YEARS, deepMerge, rateNotices, resolveRates } from "../../src/core/rates.ts";
+import { RATE_SETS, SUPPORTED_YEARS, deepMerge, ltcPremium, rateNotices, resolveRates } from "../../src/core/rates.ts";
 import { calcInsurance } from "../../src/core/insurance.ts";
 import { calcSalary, parseSalaryInput } from "../../src/core/salary.ts";
 import { calcPayroll, parsePayrollInput } from "../../src/core/payroll.ts";
@@ -26,17 +26,22 @@ describe("시행일 기준 요율 세트 (법이 바뀌면 시행일에 맞춰 �
     expect(b.labor.minHourlyWage).toBe(10_700);
     expect(a.labor.minHourlyWage).toBe(10_320);
     expect(b.nhis.rate).toBe(a.nhis.rate); // 7.19% 동결
-    expect(b.nhis.ltc).toEqual(a.nhis.ltc); // 미확정 → 잠정 승계
+    expect(a.nhis.ltc.rate).toBe(0.009448);
+    expect(b.nhis.ltc.rate).toBe(0.009994); // 2026.10.30 장기요양위원회 의결 (보건복지부 보도자료)
+    expect(b.nhis.ltc.ratioOfNhis).toBe(0.139);
+    expect(b.nhis.ltc.ratioRoundFrom).toBe(a.nhis.ltc.ratioRoundFrom); // 반올림 규정은 승계
     expect(b.ei).toEqual(a.ei);
     expect(resolveRates("2027-03-01").set.withholdingYear).toBe(2026); // 2027 간이세액표 공포 전 → 2026 표
   });
 
-  it("UT-R4 같은 월급이라도 2027 에는 국민연금이 5%(10% 의 절반)로 계산된다", () => {
+  it("UT-R4 같은 월급이라도 2027 에는 국민연금이 5%(10% 의 절반), 장기요양이 건강보험료의 13.90% 로 계산된다", () => {
     const r26 = calcInsurance(resolveRates("2026-10-10").set.rates, { taxableMonthly: 3_000_000, asOf: "2026-10-10" });
     const r27 = calcInsurance(resolveRates("2027-03-01").set.rates, { taxableMonthly: 3_000_000, asOf: "2027-03-01" });
     expect(r26.rows[0]!.worker).toBe(142_500);
     expect(r27.rows[0]!.worker).toBe(150_000);
-    expect(r27.workerTotal - r26.workerTotal).toBe(7_500);
+    expect(r26.rows[2]!.worker).toBe(14_170);
+    expect(r27.rows[2]!.worker).toBe(14_990); // ⌊107,850 × 0.1390⌋₁₀
+    expect(r27.workerTotal - r26.workerTotal).toBe(7_500 + 820);
   });
 
   it("UT-R5 연봉 계산이 기준일에 따라 달라지고, 2027 에는 잠정 안내가 붙는다", () => {
@@ -46,7 +51,8 @@ describe("시행일 기준 요율 세트 (법이 바뀌면 시행일에 맞춰 �
     expect(n27).toBeLessThan(n26);
     const out = compute("salary", { annual: 40_000_000, asOf: "2027-03-01" });
     expect(out.html).toContain("2027년 요율은 일부만 확정돼 있어요");
-    expect(out.html).toContain("장기요양보험료율");
+    expect(out.html).toContain("고용보험료율");
+    expect(out.html).toContain("건강보험료 × 13.90%"); // 확정된 2027 장기요양 비율
     expect(compute("salary", { annual: 40_000_000, asOf: "2026-10-10" }).html).not.toContain("일부만 확정");
   });
 
@@ -70,6 +76,21 @@ describe("시행일 기준 요율 세트 (법이 바뀌면 시행일에 맞춰 �
 
   it("UT-R9 deepMerge: 객체는 합치고 배열은 바꿔 끼운다", () => {
     expect(deepMerge({ a: { b: 1, c: [1, 2] }, d: 1 }, { a: { c: [9] } })).toEqual({ a: { b: 1, c: [9] }, d: 1 });
+  });
+
+  it("UT-R11 장기요양 비율은 2026년 11월 보험료부터 소수점 다섯째 자리에서 반올림한다 (노인장기요양보험법 제9조제1항)", () => {
+    const r26 = resolveRates("2026-12-03").set.rates;
+    // 월 500만원: 건강보험 179,750 → 반올림 전 비율(0.131404…) 23,620 / 반올림 비율(0.1314) 23,610
+    const ltc = (asOf: string) => calcInsurance(r26, { taxableMonthly: 5_000_000, asOf }).rows[2]!.worker;
+    expect(ltc("2026-10-31")).toBe(23_620);
+    expect(ltc("2026-11-01")).toBe(23_610);
+    expect(ltcPremium(r26, 179_750, "2026-12-03")).toBe(23_610);
+    // 데이터의 ratioOfNhis 는 요율에서 나온 반올림 비율과 같아야 한다
+    for (const s of RATE_SETS) {
+      const { rate, ratioOfNhis } = s.rates.nhis.ltc;
+      expect(Math.round((rate / s.rates.nhis.rate) * 10_000)).toBe(Math.round(ratioOfNhis * 10_000));
+      expect(ltcPremium(s.rates, 1_000_000, `${s.year}-12-01`)).toBe(Math.round(ratioOfNhis * 10_000) * 100);
+    }
   });
 
   it("UT-R10 2026 기준일 결과는 이전과 같다 (회귀)", () => {

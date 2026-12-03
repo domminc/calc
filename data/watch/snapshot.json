@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-11-06",
+ "checkedAt": "2026-12-03",
  "laws": {
   "소득세법": [
    {
@@ -101,6 +101,13 @@
     "promulgated": "20260930",
     "effective": "20261001",
     "kind": "일부개정"
+   },
+   {
+    "status": "시행예정",
+    "mst": "292131",
+    "promulgated": "20261201",
+    "effective": "20261203",
+    "kind": "타법개정"
    },
    {
     "status": "시행예정",
@@ -322,6 +329,20 @@
    },
    {
     "status": "시행예정",
+    "mst": "292145",
+    "promulgated": "20261201",
+    "effective": "20261203",
+    "kind": "타법개정"
+   },
+   {
+    "status": "시행예정",
+    "mst": "292453",
+    "promulgated": "20261202",
+    "effective": "20261203",
+    "kind": "타법개정"
+   },
+   {
+    "status": "시행예정",
     "mst": "283625",
     "promulgated": "20260227",
     "effective": "20270101",
@@ -384,13 +405,6 @@
   "국민건강보험법": [
    {
     "status": "현행",
-    "mst": "285273",
-    "promulgated": "20260407",
-    "effective": "20261008",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "286213",
     "promulgated": "20260526",
     "effective": "20261127",
@@ -414,9 +428,9 @@
   "국민건강보험법 시행령": [
    {
     "status": "현행",
-    "mst": "289701",
-    "promulgated": "20260915",
-    "effective": "20261001",
+    "mst": "292081",
+    "promulgated": "20261130",
+    "effective": "20261201",
     "kind": "일부개정"
    },
    {
@@ -439,13 +453,6 @@
     "status": "현행",
     "mst": "286217",
     "promulgated": "20260526",
-    "effective": "20260526",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "286217",
-    "promulgated": "20260526",
     "effective": "20261127",
     "kind": "일부개정"
    }
@@ -462,13 +469,6 @@
   "고용보험법": [
    {
     "status": "현행",
-    "mst": "284449",
-    "promulgated": "20260317",
-    "effective": "20260918",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "286253",
     "promulgated": "20260526",
     "effective": "20261127",
