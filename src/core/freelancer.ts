@@ -1,6 +1,6 @@
 // 프리랜서 계산기. 식은 docs/FORMULAS.md §6
 import { resolveRates, todayKst, type Rates, type Resolved } from "./rates.ts";
-import { npsLimitsAt } from "./rates.ts";
+import { ltcPremium, npsLimitsAt } from "./rates.ts";
 import type { FieldErrors, Notice, Parsed } from "./types.ts";
 import { dateField, fixFamily, intField, parsed, toBool, toNumber, type Raw } from "./inputs.ts";
 import { clamp, floor10, floor1000, mulPpm, pct, ppm } from "./money.ts";
@@ -220,7 +220,7 @@ export function calcRegional(rates: Rates, input: RegionalInput): RegionalResult
   const raw = (m * ppm(rates.nhis.rate)) / 1_000_000 + Math.max(0, input.propertyScore) * rates.nhis.regionalScoreUnitPrice;
   const regionalMax = rates.nhis.premiumMax / 2; // 지역가입자 상한 = 직장 본인부담 상한
   const nhis = floor10(clamp(raw, rates.nhis.premiumMin, regionalMax));
-  const ltc = floor10(Math.floor((nhis * ppm(rates.nhis.ltc.rate)) / ppm(rates.nhis.rate)));
+  const ltc = ltcPremium(rates, nhis, input.asOf);
   const npsRaw = floor1000(m);
   const npsBase = m > 0 ? clamp(npsRaw, lim.min, lim.max) : 0;
   const nps = floor10(mulPpm(npsBase, ppm(rates.nps.rate)));

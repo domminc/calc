@@ -4,23 +4,27 @@
   "effectiveFrom": "2027-01-01",
   "status": "provisional",
   "extends": 2026,
-  "asOf": "2026-10-11",
+  "asOf": "2026-12-03",
   "notes": "2027년은 확정된 항목만 바꾸고 나머지는 2026년 값을 잠정 적용한다. 확정되면 overrides 로 옮기고 pending 에서 지운다. 법령 변경 감시(npm run law:check)가 새 공고를 알려 준다.",
   "overrides": {
     "label": "2027년 기준 (일부 잠정)",
-    "asOf": "2026-10-11",
+    "asOf": "2026-12-03",
     "sources": {
-      "S9": {
+      "S21": {
         "title": "국민연금법 제88조(2025.4.2 개정, 법률 제20903호) — 보험료율 매년 0.5%p 단계 인상(2026 9.5% → 2027 10.0% … 2033 13%)",
         "url": "https://www.law.go.kr/법령/국민연금법"
       },
-      "S10": {
+      "S22": {
         "title": "2027년 건강보험료율 7.19% 동결·부과점수당 금액 211.5원 (건강보험정책심의위원회 2026.9.8)",
         "url": "https://asiatop.co.kr/insurance-labor/health-insurance-rate-2027-frozen/"
       },
-      "S11": {
+      "S23": {
         "title": "2027년 적용 최저임금 고시 (고용노동부 2026.8.5): 시간급 10,700원, 월 환산 2,236,300원",
         "url": "https://newsseoul.co.kr/news/view/1065579017067312"
+      },
+      "S24": {
+        "title": "2027년도 장기요양보험료율 0.9994%(건강보험료 대비 13.90%) — 보건복지부 보도자료 2026.10.30, 2026년 제5차 장기요양위원회 의결",
+        "url": "https://www.mohw.go.kr/board.es?mid=a10503010100&bid=0027&act=view&list_no=1492396"
       }
     },
     "nps": {
@@ -35,13 +39,26 @@
       "sources": [
         "S3",
         "S6",
-        "S9"
+        "S21"
       ],
       "verified": {
         "rate": true,
         "limits": true,
         "premiumUnit": false
       }
+    },
+    "nhis": {
+      "ltc": {
+        "rate": 0.009994,
+        "ratioOfNhis": 0.139
+      },
+      "sources": [
+        "S3",
+        "S5",
+        "S8",
+        "S13",
+        "S24"
+      ]
     },
     "labor": {
       "minHourlyWage": 10700,
@@ -88,6 +105,16 @@
       ]
     },
     {
+      "item": "장기요양보험료율 0.9994% (건강보험료의 13.90%)",
+      "basis": "보건복지부 보도자료 2026.10.30 (2026년 제5차 장기요양위원회 의결)",
+      "calcs": [
+        "salary",
+        "payroll",
+        "insurance",
+        "freelancer"
+      ]
+    },
+    {
       "item": "국민연금 기준소득월액 410,000~6,590,000원 (2027.6.30까지)",
       "basis": "2026.7.1 조정 고시",
       "calcs": [
@@ -113,16 +140,6 @@
       "calcs": [
         "salary",
         "payroll"
-      ]
-    },
-    {
-      "item": "장기요양보험료율",
-      "now": "2026년 0.9448%(건강보험료의 13.14%) 사용 — 통상 11월 결정",
-      "calcs": [
-        "salary",
-        "payroll",
-        "insurance",
-        "freelancer"
       ]
     },
     {
