@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-03",
+ "checkedAt": "2026-12-04",
  "laws": {
   "소득세법": [
    {
@@ -97,13 +97,6 @@
    },
    {
     "status": "현행",
-    "mst": "290841",
-    "promulgated": "20260930",
-    "effective": "20261001",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "292131",
     "promulgated": "20261201",
     "effective": "20261203",
@@ -322,20 +315,6 @@
   "조세특례제한법 시행령": [
    {
     "status": "현행",
-    "mst": "288915",
-    "promulgated": "20260818",
-    "effective": "20260918",
-    "kind": "타법개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "292145",
-    "promulgated": "20261201",
-    "effective": "20261203",
-    "kind": "타법개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "292453",
     "promulgated": "20261202",
     "effective": "20261203",
