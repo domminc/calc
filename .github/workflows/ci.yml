@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # ubuntu-latest(26.04)는 고정된 Playwright 1.56 이 브라우저 설치를 지원하지 않는다. Playwright 를 올릴 때 함께 풀 것
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
