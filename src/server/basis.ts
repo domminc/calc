@@ -2,7 +2,7 @@
 import { esc, comma } from "../render/html.ts";
 import { pct } from "../core/money.ts";
 import { nextSet, resolveRates, todayKst } from "../core/rates.ts";
-import { w33Labels, w33RatesOf } from "../core/freelancer.ts";
+import { hasSpecialRate, w33Labels, w33RatesOf } from "../core/freelancer.ts";
 import { upcoming, type Snapshot, type Targets } from "../watch/law-api.ts";
 import snapshotJson from "../../data/watch/snapshot.json";
 import targetsJson from "../../data/watch/targets.json";
@@ -118,7 +118,7 @@ ${wrap(`<table class="tbl"><thead><tr><th scope="col">보험</th><th scope="col"
 <p>월 원천징수 소득세는 <b>근로소득 간이세액표</b>(소득세법 시행령 별표2, ${esc(w.revision)})를 원문 그대로 사용해요. 월급여 770천원~10,000천원 ${w.bands.length}개 구간 × 공제대상가족 1~11명, 10,000천원 초과는 별표 말미 계산식을 적용해요. 8~20세 자녀 세액공제는 1명 ${comma(w.childCredit.one)}원, 2명 ${comma(w.childCredit.two)}원, 3명부터 1명당 ${comma(w.childCredit.perExtraChild)}원을 더해 빼요. 이 표는 ${esc(set.withholdingFrom)} 시행분이에요.</p>
 <h3>종합소득세 기본세율 (소득세법 제55조)</h3>
 ${wrap(`<table class="tbl"><thead><tr><th scope="col">과세표준 초과</th><th scope="col">과세표준 이하</th><th scope="col" class="amt">세율</th><th scope="col" class="amt">누진공제</th></tr></thead><tbody>${bracket}</tbody></table>`)}
-<p class="muted">기본공제 1인 ${comma(r.incomeTax.basicDeductionPerPerson)}원, 표준세액공제 ${comma(r.incomeTax.standardCredit.noEarnedIncome)}원(근로소득 없는 종합소득자), 8세 이상 자녀세액공제 1명 ${comma(r.incomeTax.childCredit.one)}원·2명 ${comma(r.incomeTax.childCredit.two)}원·3명부터 1명당 ${comma(r.incomeTax.childCredit.perExtra)}원. 사업소득 원천징수 ${w33Labels(w33RatesOf(r)).total}(소득세 ${w33Labels(w33RatesOf(r)).income} + 지방소득세 ${w33Labels(w33RatesOf(r)).local}).</p>
+<p class="muted">기본공제 1인 ${comma(r.incomeTax.basicDeductionPerPerson)}원, 표준세액공제 ${comma(r.incomeTax.standardCredit.noEarnedIncome)}원(근로소득 없는 종합소득자), ${r.yearend.child.creditMinAge}세 이상(${r.yearend.child.creditExceptBirthYear}년생은 ${r.yearend.child.creditExceptMinAge}세부터) 자녀세액공제 1명 ${comma(r.incomeTax.childCredit.one)}원·2명 ${comma(r.incomeTax.childCredit.two)}원·3명부터 1명당 ${comma(r.incomeTax.childCredit.perExtra)}원. 사업소득 원천징수 ${w33Labels(w33RatesOf(r)).total}(소득세 ${w33Labels(w33RatesOf(r)).income} + 지방소득세 ${w33Labels(w33RatesOf(r)).local})${hasSpecialRate(r) ? `, ${esc(r.freelancer.specialJobs)}은 ${w33Labels(w33RatesOf(r, 0, true)).total}` : ""}.</p>
 
 <h2>최저임금</h2>
 <p>${set.year}년 시간급 ${comma(r.labor.minHourlyWage)}원(월 ${r.labor.monthlyPaidHours}시간 ${comma(r.labor.minHourlyWage * r.labor.monthlyPaidHours)}원).${r.labor.nextYear.minHourlyWage > 0 ? ` ${r.labor.nextYear.year}년은 ${comma(r.labor.nextYear.minHourlyWage)}원으로 확정되어 ${r.labor.nextYear.effectiveFrom}부터 적용돼요.` : ""}</p>

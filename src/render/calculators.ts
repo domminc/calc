@@ -6,7 +6,7 @@ import { calcSalary, parseSalaryInput, solveAnnualForNet } from "../core/salary.
 import { calcPayroll, parsePayrollInput, MAX_ALLOWANCES } from "../core/payroll.ts";
 import { calcInsurance } from "../core/insurance.ts";
 import { parseInsuranceInput } from "../core/insurance-input.ts";
-import { calcNet, calcTab, calcW33, parseFreelancerInput } from "../core/freelancer.ts";
+import { calcNet, calcTab, calcW33, incomeYearRates, parseFreelancerInput } from "../core/freelancer.ts";
 import { calcMine, tips, yearContext } from "../core/yearend.ts";
 import { optimizeCouple } from "../core/yearend-couple.ts";
 import { MAX_DEPS, parseYearendInput } from "../core/yearend-input.ts";
@@ -40,7 +40,7 @@ const ALLOWED: Record<CalcKey, string[]> = {
   insurance: ["monthly", "asOf", "size", "wciRate"],
   freelancer: [
     "tab", "amountMode", "amount", "months", "revenue", "expenseMode", "expenseRate", "actualExpense", "persons", "children",
-    "pension", "otherDeduction", "prepaid", "propertyScore", "cashExpense", "regionalNps", "eiRate", "asOf",
+    "pension", "otherDeduction", "prepaid", "propertyScore", "cashExpense", "regionalNps", "eiRate", "asOf", "job", "incomeYear",
   ],
   yearend: [
     "tab", "year", "asOf", "sc", "sd",
@@ -117,7 +117,7 @@ function computeInner(key: CalcKey, raw: Raw): ComputeOutput & { resolved?: Reso
     case "freelancer": {
       const p = parseFreelancerInput(raw);
       if (Object.keys(p.errors).length) return { html: errorPanel(p.errors), errors: p.errors, adjusted: p.adjusted, summary: null, ok: false };
-      const resolved = resolveRates(p.value.asOf);
+      const resolved = p.value.tab === "tax" ? incomeYearRates(p.value) : resolveRates(p.value.asOf);
       const year = resolved.set.year;
       if (p.value.tab === "w33") {
         const r = calcW33(p.value, resolved.set.rates);

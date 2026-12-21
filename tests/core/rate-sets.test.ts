@@ -3,6 +3,7 @@ import { RATE_SETS, SUPPORTED_YEARS, deepMerge, ltcPremium, rateNotices, resolve
 import { calcInsurance } from "../../src/core/insurance.ts";
 import { calcSalary, parseSalaryInput } from "../../src/core/salary.ts";
 import { calcPayroll, parsePayrollInput } from "../../src/core/payroll.ts";
+import { calcTab, calcW33, parseFreelancerInput } from "../../src/core/freelancer.ts";
 import { compute } from "../../src/render/calculators.ts";
 
 describe("시행일 기준 요율 세트 (법이 바뀌면 시행일에 맞춰 자동 전환)", () => {
@@ -91,6 +92,32 @@ describe("시행일 기준 요율 세트 (법이 바뀌면 시행일에 맞춰 �
       expect(Math.round((rate / s.rates.nhis.rate) * 10_000)).toBe(Math.round(ratioOfNhis * 10_000));
       expect(ltcPremium(s.rates, 1_000_000, `${s.year}-12-01`)).toBe(Math.round(ratioOfNhis * 10_000) * 100);
     }
+  });
+
+  it("UT-R12 인적용역 원천징수: 2027-01-01 지급분부터 2%(예외 직종 3%) — 소득세법 제129조제1항제3호, 법률 제22151호", () => {
+    const w33 = (asOf: string, extra: Record<string, string> = {}) => calcW33(parseFreelancerInput({ amount: 1_000_000, asOf, ...extra }).value, resolveRates(asOf).set.rates).w;
+    expect(w33("2026-12-31").net).toBe(967_000);
+    expect(w33("2026-12-31", { job: "special" }).net).toBe(967_000);
+    expect(w33("2027-01-01")).toMatchObject({ tax: 20_000, local: 2_000, net: 978_000 });
+    expect(w33("2027-01-01", { job: "special" })).toMatchObject({ tax: 30_000, local: 3_000, net: 967_000 });
+    // 역산: 실수령 978,000 → 세전 1,000,000
+    expect(w33("2027-01-01", { amountMode: "net", amount: "978000" }).gross).toBe(1_000_000);
+    // 소액부징수: 5만원 × 2% = 1,000원부터 뗀다
+    expect(w33("2027-01-01", { amount: "49999" }).tax).toBe(0);
+    expect(w33("2027-01-01", { amount: "50000" }).tax).toBe(1_000);
+  });
+
+  it("UT-R13 5월 종합소득세는 기준일이 아니라 소득을 번 해의 세율로 이미 낸 세금을 구한다", () => {
+    const tax = (raw: Record<string, string>) => {
+      const v = parseFreelancerInput({ tab: "tax", revenue: "36000000", ...raw }).value;
+      return { year: v.incomeYear, prepaid: calcTab(v).prepaidTax };
+    };
+    expect(tax({ asOf: "2026-10-10" })).toEqual({ year: 2026, prepaid: 1_080_000 });
+    expect(tax({ asOf: "2027-05-20" })).toEqual({ year: 2026, prepaid: 1_080_000 }); // 2027년 5월 신고 = 2026년 소득(3%)
+    expect(tax({ asOf: "2027-06-01" })).toEqual({ year: 2027, prepaid: 720_000 });
+    expect(tax({ asOf: "2027-05-20", incomeYear: "2027" })).toEqual({ year: 2027, prepaid: 720_000 });
+    expect(tax({ asOf: "2027-06-01", job: "special" }).prepaid).toBe(1_080_000);
+    expect(parseFreelancerInput({ tab: "tax", incomeYear: "2020" }).errors.incomeYear).toBeTruthy();
   });
 
   it("UT-R10 2026 기준일 결과는 이전과 같다 (회귀)", () => {

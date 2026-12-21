@@ -179,7 +179,7 @@ export function renderAnnualTax(r: AnnualTaxResult, year: number, asOf: string):
     { key: "tot", label: "= 총 부담 세금", amount: r.totalTax, basis: `수입 대비 ${(r.effectiveRate * 100).toFixed(1)}%` },
     { key: "pre", label: `− 이미 낸 ${lb.total}`, amount: r.prepaidTax + r.prepaidLocal, basis: `소득세 ${wonText(r.prepaidTax)} + 지방소득세 ${wonText(r.prepaidLocal)}` },
   ];
-  return `<div class="result-inner">${panel(badges(year, asOf), hero(refund ? "예상 환급액" : "예상 추가 납부액", Math.abs(r.settleTotal), `총 부담 세금 <b>${wonText(r.totalTax)}</b> (수입의 ${(r.effectiveRate * 100).toFixed(1)}%) − 이미 낸 ${wonText(r.prepaidTax + r.prepaidLocal)}`))}
+  return `<div class="result-inner">${panel(badges(year, asOf).replace("년 기준", "년 귀속"), hero(refund ? "예상 환급액" : "예상 추가 납부액", Math.abs(r.settleTotal), `총 부담 세금 <b>${wonText(r.totalTax)}</b> (수입의 ${(r.effectiveRate * 100).toFixed(1)}%) − 이미 낸 ${wonText(r.prepaidTax + r.prepaidLocal)}`))}
 ${breakdown(steps, refund ? "환급 예상 (소득세+지방소득세)" : "추가 납부 예상", Math.abs(r.settleTotal), ["단계", "근거", "금액"])}
 ${noticeList(r.notices)}
 ${details("이 계산에 포함하지 않은 것", `<ul class="how-list"><li>기준경비율 방식(주요경비 증빙), 복식부기, 노란우산공제·연금계좌 등 개별 공제·감면</li><li>다른 소득(근로소득 등)과의 합산</li><li>단순경비율은 업종별로 달라요. 홈택스 &gt; 세금신고 &gt; 종합소득세 &gt; 경비율 조회 값으로 바꿔 보세요.</li></ul>`)}

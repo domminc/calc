@@ -129,6 +129,24 @@ test.describe("프리랜서 계산기", () => {
     await expectHero(page, 1_000_000);
   });
 
+  test("E13c 2027년 지급분: 일반 2.2%(978,000원), 직종을 의료보건 등으로 바꾸면 3.3%(967,000원)", async ({ page }) => {
+    await page.goto("/freelancer?asOf=2027-01-01&amount=1000000");
+    await expectHero(page, 978_000);
+    await expect(page.locator("#result")).toContainText("소득세 (2%)");
+    await page.locator("#f-job").selectOption("special");
+    await expectHero(page, 967_000);
+    await expect.poll(() => page.url()).toContain("job=special");
+  });
+
+  test("E14b 5월 종합소득세: 2027년 5월에 열면 2026년 소득(3.3%)으로, 귀속연도를 2027로 바꾸면 2.2%로 정산", async ({ page }) => {
+    await page.goto("/freelancer?tab=tax&asOf=2027-05-10&revenue=36000000");
+    await expect(page.locator("#f-incomeYear")).toHaveValue("2026");
+    await expectHero(page, 511_020);
+    await page.locator("#f-incomeYear").selectOption("2027");
+    await expect(page.locator("#result")).toContainText("이미 낸 2.2%");
+    await expectHero(page, 115_020); // 기납부가 (1,080,000−720,000)×1.1 = 396,000원 줄어든다
+  });
+
   test("E13b 고용보험 공제율 0.9% 입력 → 계약금 − 3.3% − 0.9% = 958,000원, 0.8%(법정)이면 959,000원", async ({ page }) => {
     await page.goto(`/freelancer?asOf=${AS_OF}&amount=1000000&eiRate=0.9`);
     await expectHero(page, 958_000);

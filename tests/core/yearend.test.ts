@@ -4,6 +4,7 @@ import {
   baseEligible,
   calcMine,
   cardDeduction,
+  childCreditEligible,
   earnedIncomeCredit,
   earnedIncomeDeduction,
   emptyPerson,
@@ -145,7 +146,7 @@ describe("연말정산 한 사람 계산 (총급여 5,000만원 기본)", () => 
 
   it("UT-Y12 인적공제·자녀세액공제: 배우자(소득 없음) + 자녀 2명(10세·5세) + 70세 부모", () => {
     // 인원 = 본인 + 배우자 + 자녀 2 + 부모 1 = 5명 → 기본공제 750만, 경로우대 100만
-    // 자녀세액공제는 8세 이상만: 10세 1명 → 25만
+    // 자녀세액공제는 2026년 귀속 9세 이상만: 10세 1명 → 25만
     const deps = [dep({ rel: "spouse", year: 0 }), dep({ year: 2016 }), dep({ year: 2021 }), dep({ rel: "parent", year: 1956 })];
     const r = calcMine(ctx, person(), deps);
     expect(r.headcount).toBe(5);
@@ -154,7 +155,7 @@ describe("연말정산 한 사람 계산 (총급여 5,000만원 기본)", () => 
     expect(r.credits.child).toBe(250_000);
   });
 
-  it("UT-Y13 자녀세액공제 금액 — 2명 55만, 3명 95만 (8세 이상, 20세 이하만)", () => {
+  it("UT-Y13 자녀세액공제 금액 — 2명 55만, 3명 95만 (2026년 9세 이상, 20세 이하만)", () => {
     const kids = (n: number) => Array.from({ length: n }, () => dep({ year: 2014 }));
     expect(calcMine(ctx, person(), kids(1)).credits.child).toBe(250_000);
     expect(calcMine(ctx, person(), kids(2)).credits.child).toBe(550_000);
@@ -328,5 +329,54 @@ describe("절세 팁", () => {
     const t = tips(ctx, p, [], now).find((x) => x.key === "cardMin");
     expect(t?.gain).toBe(0);
     expect(t?.text).toContain("7,500,000원");
+  });
+});
+
+describe("2027년 귀속 (소득세법 법률 제22151호·조세특례제한법 법률 제22152호, 2027.1.1 시행)", () => {
+  const c27 = yearContext(2027);
+  const y27 = c27.rates.yearend;
+  const u = (o: Partial<{ credit: number; debit: number; market: number; transit: number; culture: number }>) => ({ credit: 0, debit: 0, market: 0, transit: 0, culture: 0, ...o });
+
+  it("UT-Y33 자녀세액공제 연령 — 2026년 9세·2027년 10세 이상, 2017년생은 13세부터 (법률 제21548호 부칙 제2조)", () => {
+    expect(childCreditEligible(y, 2026, 2018)).toBe(false); // 8세
+    expect(childCreditEligible(y, 2026, 2017)).toBe(false); // 9세지만 2017년생은 단계 적용 제외
+    expect(childCreditEligible(y, 2026, 2016)).toBe(true);
+    expect(childCreditEligible(y27, 2027, 2017)).toBe(false); // 10세지만 2017년생
+    expect(childCreditEligible(y27, 2027, 2016)).toBe(true);
+    expect(calcMine(ctx, person(), [dep({ year: 2018 })]).credits.child).toBe(0);
+  });
+
+  it("UT-Y34 기본공제 소득요건 300만원·총급여 750만원, 출산·입양 공제 폐지", () => {
+    expect([y.person.incomeLimit, y.person.salaryLimit]).toEqual([1_000_000, 5_000_000]);
+    expect([y27.person.incomeLimit, y27.person.salaryLimit]).toEqual([3_000_000, 7_500_000]);
+    expect(calcMine(ctx, person({ birthChild: 1 }), []).credits.birth).toBe(300_000);
+    const r = calcMine(c27, person({ birthChild: 1 }), []);
+    expect(r.credits.birth).toBe(0);
+    expect(r.notices.some((n) => n.code === "no-birth")).toBe(true);
+  });
+
+  it("UT-Y35 카드: 대중교통 우대 폐지(신용 15%로), 추가 한도 200만/100만", () => {
+    // 총급여 5,000만, 최저 1,250만. 신용 1,250만 + 대중교통 100만 → 2026: 100만×40% / 2027: 100만×15%
+    const t = u({ credit: 12_500_000, transit: 1_000_000 });
+    expect(cardDeduction(y, 50_000_000, t, 0).deduction).toBe(400_000);
+    expect(cardDeduction(y27, 50_000_000, t, 0).deduction).toBe(150_000);
+    // 신용 2,000만 + 체크 1,000만 + 시장 600만: 합 300+300+240 = 840만, 최저분 187.5만 → 652.5만
+    // 한도 300만, 추가 = min(352.5만, 240만, 한도 200만) = 200만
+    const big = cardDeduction(y27, 50_000_000, u({ credit: 20_000_000, debit: 10_000_000, market: 6_000_000 }), 0);
+    expect(big.raw).toBe(6_525_000);
+    expect(big.deduction).toBe(5_000_000);
+    // 총급여 1억(최저 2,500만): 신용 5,000만 + 시장 600만 = 750만+240만−375만 = 615만 → 250만 + 100만
+    expect(cardDeduction(y27, 100_000_000, u({ credit: 50_000_000, market: 6_000_000 }), 0).deduction).toBe(3_500_000);
+  });
+
+  it("UT-Y36 카드: 문화체육 30% 우대가 총급여 7천만 초과에도 적용된다", () => {
+    // 총급여 1억, 신용 3,000만 + 문화 200만: 450만 + 60만 − 375만 = 135만 (2026 은 105만)
+    expect(cardDeduction(y27, 100_000_000, u({ credit: 30_000_000, culture: 2_000_000 }), 0).deduction).toBe(1_350_000);
+  });
+
+  it("UT-Y37 월세 한도 연 1,400만원", () => {
+    const p = person({ noHome: true, rent: 15_000_000, gross: 60_000_000 });
+    expect(calcMine(ctx, p, []).credits.rent).toBe(1_500_000);
+    expect(calcMine(c27, p, []).credits.rent).toBe(2_100_000);
   });
 });

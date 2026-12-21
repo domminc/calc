@@ -4,9 +4,9 @@ import type { PayrollInput } from "../core/payroll.ts";
 import { MAX_ALLOWANCES } from "../core/payroll.ts";
 import type { FreelancerInput } from "../core/freelancer.ts";
 import type { FieldErrors } from "../core/types.ts";
-import type { Rates } from "../core/rates.ts";
+import { RATE_SETS, SUPPORTED_YEARS, type Rates } from "../core/rates.ts";
 import { pct } from "../core/money.ts";
-import { legalEiWorkerRate, w33Labels, w33RatesOf } from "../core/freelancer.ts";
+import { hasSpecialRate, legalEiWorkerRate, w33Labels, w33RatesOf } from "../core/freelancer.ts";
 import { comma, esc, hangulWon } from "./html.ts";
 
 /** 폼 문구에 쓰는 요율 (기준일의 요율 세트) — 문구에 숫자를 직접 쓰지 않고 여기서 읽는다 */
@@ -16,6 +16,18 @@ export interface FormCtx {
 }
 
 type Errors = FieldErrors;
+
+/** 연도마다 다른 값을 "2026년 …, 2027년 …" 으로 잇는다. 연도 선택을 바꿔도 폼은 다시 그리지 않으므로 모두 보여 준다 */
+export function byYear(text: (r: Rates) => string): string {
+  const all = RATE_SETS.map((s) => ({ year: s.year, t: text(s.rates) }));
+  return all.every((x) => x.t === all[0]!.t) ? all[0]!.t : all.map((x) => `${x.year}년 ${x.t}`).join(", ");
+}
+
+/** 자녀세액공제 대상 연령 안내 */
+export function childAgeHint(): string {
+  const c = RATE_SETS[0]!.rates.yearend.child;
+  return `소득을 번 해 기준 ${byYear((r) => `${r.yearend.child.creditMinAge}세 이상`)} (${c.creditExceptBirthYear}년생은 ${c.creditExceptMinAge}세부터)`;
+}
 
 function err(errors: Errors, name: string): string {
   return errors[name] ? `<p class="field-error" id="e-${name}" role="alert">${esc(errors[name])}</p>` : `<p class="field-error" id="e-${name}" role="alert" hidden></p>`;
@@ -149,8 +161,14 @@ ${decimal({ name: "wciRate", label: "산재보험료율 (사업주)", value: v.w
 export function freelancerForm(i: FreelancerInput, errors: Errors, ctx: FormCtx): string {
   const t = i.tab;
   const rt = ctx.rates;
-  const w3 = w33Labels(w33RatesOf(rt));
+  const w3 = w33Labels(w33RatesOf(rt, 0, i.special));
+  // 직종별 세율은 2027년 지급분부터 갈린다. 기준일을 바꿔도 폼은 다시 그리지 않으므로 항상 보여 준다
+  const total = (sp: boolean) => byYear((r) => w33Labels(w33RatesOf(r, 0, sp)).total);
+  const job = RATE_SETS.some((s) => hasSpecialRate(s.rates))
+    ? select({ name: "job", label: "직종 (원천징수 세율)", value: i.special ? "special" : "general", options: [{ value: "general", label: "일반 인적용역" }, { value: "special", label: "의료보건·보험모집·방문판매·음료 배달" }], hint: `일반 ${total(false)} · 의료보건 등 ${total(true)}. 돈을 받는 날 기준이에요.` })
+    : "";
   return `${segmented({ name: "tab", label: "무엇을 계산할까요?", value: t, options: [{ value: "w33", label: `${w3.total} 원천징수` }, { value: "tax", label: "5월 종합소득세" }, { value: "net", label: "월 실수령 종합" }] })}
+${job}
 <div data-when="tab=w33"${t === "w33" ? "" : " hidden"}>
 ${segmented({ name: "amountMode", label: "입력할 금액", value: i.amountMode, options: [{ value: "gross", label: "세전 금액 → 실수령" }, { value: "net", label: "받고 싶은 실수령 → 세전" }] })}
 ${money({ name: "amount", label: i.amountMode === "net" ? "받고 싶은 실수령 금액" : "세전 금액 (계약 금액)", value: i.amount, errors, slider: { min: 0, max: 20_000_000, step: 100_000 }, chips: [{ label: "100만", value: 1_000_000 }, { label: "300만", value: 3_000_000 }, { label: "500만", value: 5_000_000 }, { label: "1,000만", value: 10_000_000 }] })}
@@ -158,11 +176,12 @@ ${stepper({ name: "months", label: "연 환산 개월 수", value: i.months, min
 ${decimal({ name: "eiRate", label: "고용보험 공제율 (선택)", value: i.eiRate ? String(+(i.eiRate * 100).toFixed(2)) : "0", suffix: "%", hint: `기본은 공제 안 함(0)이에요. 예술인·노무제공자(특수형태근로종사자) 고용보험이 적용되면 법정 본인 부담 ${pct(legalEiWorkerRate(rt))}(고용보험료율 ${pct(rt.freelancer.employmentInsurance.rate)}의 절반)를 넣으세요. 받는 곳이 다른 율을 떼면 그 정산서의 값을 넣으세요.`, errors })}
 </div>
 <div data-when="tab=tax|net"${t === "w33" ? " hidden" : ""}>
-${money({ name: "revenue", label: `연 수입금액 (${w3.total} 떼기 전)`, value: i.revenue, errors, slider: { min: 0, max: 200_000_000, step: 1_000_000 }, chips: [{ label: "2,400만", value: 24_000_000 }, { label: "3,600만", value: 36_000_000 }, { label: "5,000만", value: 50_000_000 }, { label: "7,000만", value: 70_000_000 }, { label: "1억", value: 100_000_000 }] })}
+<div data-when="tab=tax"${t === "tax" ? "" : " hidden"}>${select({ name: "incomeYear", label: "소득을 번 해 (귀속연도)", value: String(i.incomeYear), options: SUPPORTED_YEARS.map((v) => ({ value: String(v), label: `${v}년 소득` })), hint: "다음 해 5월에 신고해요. 원천징수 세율과 공제는 그해 것을 써요." })}</div>
+${money({ name: "revenue", label: "연 수입금액 (원천징수 떼기 전)", value: i.revenue, errors, slider: { min: 0, max: 200_000_000, step: 1_000_000 }, chips: [{ label: "2,400만", value: 24_000_000 }, { label: "3,600만", value: 36_000_000 }, { label: "5,000만", value: 50_000_000 }, { label: "7,000만", value: 70_000_000 }, { label: "1억", value: 100_000_000 }] })}
 ${segmented({ name: "expenseMode", label: "필요경비 방식", value: i.expenseMode, options: [{ value: "rate", label: "단순경비율" }, { value: "actual", label: "실제 경비" }] })}
 <div data-when="expenseMode=rate"${i.expenseMode === "rate" ? "" : " hidden"}>${decimal({ name: "expenseRate", label: "단순경비율", value: String(+(i.expenseRate * 100).toFixed(2)), suffix: "%", hint: `업종코드별로 달라요. 기본값 ${pct(rt.freelancer.defaultSimpleExpenseRate)}는 예시예요(${rt.freelancer.defaultSimpleExpenseNote.split(".")[0]}). 홈택스 경비율 조회 값으로 바꿔 주세요.`, errors })}</div>
 <div data-when="expenseMode=actual"${i.expenseMode === "actual" ? "" : " hidden"}>${money({ name: "actualExpense", label: "실제 경비 (증빙 가능한 금액)", value: i.actualExpense, errors })}</div>
-<div class="two">${stepper({ name: "persons", label: "부양가족 수", value: i.persons, min: 1, max: 20, unit: "명", hint: "본인 포함 (1인당 기본공제 150만원)", errors })}${stepper({ name: "children", label: "8세 이상 자녀 수", value: i.children, min: 0, max: 10, unit: "명", errors })}</div>
+<div class="two">${stepper({ name: "persons", label: "부양가족 수", value: i.persons, min: 1, max: 20, unit: "명", hint: "본인 포함 (1인당 기본공제 150만원)", errors })}${stepper({ name: "children", label: "세액공제 자녀 수", value: i.children, min: 0, max: 10, unit: "명", hint: childAgeHint(), errors })}</div>
 <div data-when="tab=tax"${t === "tax" ? "" : " hidden"}>${money({ name: "pension", label: "납부한 국민연금 (연)", value: i.pensionPaid, errors, optional: true, hint: "연금보험료공제로 소득에서 전액 빠져요." })}</div>
 <div data-when="tab=net"${t === "net" ? "" : " hidden"}>
 ${money({ name: "cashExpense", label: "실제로 쓴 사업 경비 (연)", value: i.cashExpense, errors, optional: true, hint: "단순경비율은 세법상 경비일 뿐이라, 실제 지출만 따로 적어요." })}
@@ -171,7 +190,7 @@ ${check({ name: "regionalNps", label: "지역가입자 국민연금 포함", che
 </div>
 <details class="more"><summary>고급 설정 (기납부세액·기타 공제·기준일)</summary>
 ${money({ name: "otherDeduction", label: "기타 소득공제", value: i.otherDeduction, errors, optional: true })}
-${money({ name: "prepaid", label: "기납부 소득세 직접 입력", value: i.prepaidOverride ?? "", errors, optional: true, hint: "비워 두면 연 수입 × 3%" })}
+${money({ name: "prepaid", label: "기납부 소득세 직접 입력", value: i.prepaidOverride ?? "", errors, optional: true, hint: "비워 두면 연 수입 × 원천징수 소득세율" })}
 ${dateInput({ name: "asOf", label: "기준일", value: i.asOf, errors })}
 </details>
 </div>`;
