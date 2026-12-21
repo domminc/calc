@@ -6,7 +6,7 @@ import { calcSalary, parseSalaryInput, solveAnnualForNet } from "../core/salary.
 import { calcPayroll, parsePayrollInput } from "../core/payroll.ts";
 import { calcInsurance } from "../core/insurance.ts";
 import { parseInsuranceInput } from "../core/insurance-input.ts";
-import { calcNet, calcTab, calcW33, parseFreelancerInput, w33Labels } from "../core/freelancer.ts";
+import { calcNet, calcTab, calcW33, incomeYearRates, parseFreelancerInput, w33Labels } from "../core/freelancer.ts";
 import { calcMine, yearContext, type PersonInput, type PersonResult } from "../core/yearend.ts";
 import { optimizeCouple } from "../core/yearend-couple.ts";
 import { parseYearendInput } from "../core/yearend-input.ts";
@@ -108,8 +108,9 @@ export function buildReport(key: CalcKey, raw: Raw): Report | null {
     case "freelancer": {
       const p = parseFreelancerInput(raw);
       if (Object.keys(p.errors).length) return null;
-      const resolved = resolveRates(p.value.asOf);
-      const head = `${resolved.set.year}년 기준 · 기준일 ${resolved.asOf}`;
+      const isTax = p.value.tab === "tax";
+      const resolved = isTax ? incomeYearRates(p.value) : resolveRates(p.value.asOf);
+      const head = `${resolved.set.year}년 ${isTax ? "귀속" : "기준"} · 기준일 ${resolved.asOf}`;
       if (p.value.tab === "w33") {
         const r = calcW33(p.value, resolved.set.rates);
         return {
@@ -117,7 +118,7 @@ export function buildReport(key: CalcKey, raw: Raw): Report | null {
           hero: { label: r.fromNet ? "필요한 세전 금액" : "실수령액", value: r.fromNet ? r.w.gross : r.w.net, unit: "원" },
           inputs: [["입력", `${r.fromNet ? "실수령" : "세전"} ${won(p.value.amount)}`]],
           sections: [{ heading: "원천징수", columns: ["항목", "금액"], rows: [["세전 금액", r.w.gross], [`소득세 ${w33Labels(r.rates).income}`, r.w.tax], [`지방소득세 ${w33Labels(r.rates).local}`, r.w.local], ...(r.rates.ei > 0 ? [[`고용보험 ${w33Labels(r.rates).ei}`, r.w.ei] as [string, number]] : []), ["실수령액", r.w.net]] }],
-          notes: [...r.notices.map((n) => n.text), disclaimer], fileName: `프리랜서3.3_${r.w.gross}`,
+          notes: [...r.notices.map((n) => n.text), disclaimer], fileName: `프리랜서원천징수_${r.w.gross}`,
         };
       }
       if (p.value.tab === "tax") {

@@ -54,6 +54,10 @@
       "title": "조세특례제한법 시행령 제121조의2(신용카드 등 사용금액 소득공제 — 가족 사용액 합산 대상, 자녀 추가 한도 요건)",
       "url": "https://www.law.go.kr/법령/조세특례제한법시행령"
     },
+    "S14": {
+      "title": "소득세법 제59조의2제1항(법률 제21548호, 2026.4.21 개정·시행) — 자녀세액공제 연령 8세 → 13세 이상. 부칙 제2조: 2026년 9세·2027년 10세·2028년 11세·2029년 12세 이상으로 단계 적용, 2017년생은 단계 적용 제외",
+      "url": "https://www.law.go.kr/법령/소득세법/(21548,20260421)"
+    },
     "S13": {
       "title": "노인장기요양보험법 제9조제1항(법률 제21690호, 2026.5.26 개정·2026.11.27 시행) — 건강보험료율 대비 장기요양보험료율의 비율은 소수점 이하 다섯째자리에서 반올림. 부칙 제3조: 시행일이 속하는 달(2026년 11월)의 장기요양보험료부터 적용",
       "url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=286217"
@@ -272,12 +276,16 @@
       ]
     },
     "child": {
-      "creditMinAge": 8,
+      "creditMinAge": 9,
+      "creditExceptBirthYear": 2017,
+      "creditExceptMinAge": 13,
       "birth": { "first": 300000, "second": 500000, "third": 700000 }
     },
     "comprehensiveCap": 25000000,
     "card": {
       "minRatio": 0.25,
+      "transitSpecial": true,
+      "cultureAll": false,
       "highSalary": 70000000,
       "rate": { "credit": 0.15, "debit": 0.3, "market": 0.4, "transit": 0.4, "culture": 0.3 },
       "cap": {
@@ -299,7 +307,8 @@
     "rent": { "rate": 0.15, "rateLow": 0.17, "salaryLimit": 80000000, "lowSalary": 55000000, "incomeLimit": 70000000, "lowIncome": 45000000, "cap": 10000000 },
     "hometown": { "tier1": 100000, "tier2": 200000, "max": 20000000, "ratio1Num": 100, "ratio1Den": 110, "rate2": 0.4, "rate3": 0.15 },
     "standardCredit": 130000,
-    "sources": ["S10", "S11", "S12"],
+    "notCovered": [],
+    "sources": ["S10", "S11", "S12", "S14"],
     "verified": {
       "rules": true,
       "rounding": false,
@@ -318,6 +327,8 @@
   },
   "freelancer": {
     "withholdingIncome": 0.03,
+    "withholdingIncomeSpecial": 0.03,
+    "specialJobs": "의료보건 용역, 보험모집인, 방문판매원(후원방문판매 포함), 음료품 계약배달",
     "withholdingLocal": 0.1,
     "roundingUnit": 1,
     "defaultSimpleExpenseRate": 0.641,

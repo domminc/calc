@@ -1,7 +1,8 @@
 import type { CalcKey } from "../render/calculators.ts";
 import type { Resolved } from "../core/rates.ts";
-import { npsLimitsAt } from "../core/rates.ts";
-import { w33Labels, w33RatesOf } from "../core/freelancer.ts";
+import { RATE_SETS, npsLimitsAt, resolveRates } from "../core/rates.ts";
+import { hasSpecialRate, w33Labels, w33RatesOf } from "../core/freelancer.ts";
+import { defaultTaxYear } from "../core/yearend-input.ts";
 import { pct } from "../core/money.ts";
 import { comma } from "../render/html.ts";
 
@@ -35,9 +36,21 @@ export const CALCS: Record<CalcKey, CalcMeta> = {
   yearend: { key: "yearend", path: "/yearend", name: "연말정산 계산기", short: "연말정산", h1: "연말정산 계산기 (환급금 예측·부부 공제 비교)", intro: "총급여와 가족·지출을 넣으면 연말정산 환급액(또는 추가 납부액)을 예측해요. 부부라면(한 명이 프리랜서여도) 부양가족과 카드 공제를 누가 받는 게 유리한지 모든 경우를 계산해 비교해요." },
 };
 
+/** "원천징수 세율이 바뀐다는데": 세율이 바뀐 요율 세트를 찾아 답을 만든다 */
+function w33ChangeAnswer(): string {
+  const i = RATE_SETS.findIndex((s, n) => n > 0 && s.rates.freelancer.withholdingIncome !== RATE_SETS[n - 1]!.rates.freelancer.withholdingIncome);
+  if (i < 0) return "세율은 시행일 기준으로 관리돼서, 바뀌면 시행일부터 자동으로 바뀌어요.";
+  const now = RATE_SETS[i]!;
+  const a = w33Labels(w33RatesOf(RATE_SETS[i - 1]!.rates));
+  const b = w33Labels(w33RatesOf(now.rates));
+  const sp = hasSpecialRate(now.rates) ? ` ${now.rates.freelancer.specialJobs}은 ${w33Labels(w33RatesOf(now.rates, 0, true)).total}를 그대로 떼요.` : "";
+  return `네. 소득세법이 개정되어 ${now.effectiveFrom} 이후 지급분부터 ${a.total}(소득세 ${a.income})에서 ${b.total}(소득세 ${b.income})로 바뀌고, 계산기는 기준일에 맞춰 자동으로 전환해요. 일한 날이 아니라 돈을 받는 날이 기준이에요.${sp} 미리 떼는 세금이 줄어드는 것이라 5월 정산 뒤 최종 세금은 같아요.`;
+}
+
 /** 요율 세트에서 읽은 제목·설명·FAQ — 법이 바뀌어 데이터가 바뀌면 문구도 함께 바뀐다 */
 export function seoFor(key: CalcKey, rs: Resolved): CalcSeo {
-  const { set } = rs;
+  // 연말정산은 오늘의 요율이 아니라 정산할 해(1~2월이면 직전 연도)의 법령을 설명한다
+  const { set } = key === "yearend" ? resolveRates(`${defaultTaxYear(rs.asOf)}-12-31`) : rs;
   const y = set.year;
   const r = set.rates;
   const w3 = w33Labels(w33RatesOf(r));
@@ -91,7 +104,7 @@ export function seoFor(key: CalcKey, rs: Resolved): CalcSeo {
           { q: `${w3.total}는 무엇인가요?`, a: `사업소득 원천징수 소득세 ${w3.income}와 그 ${pct(r.freelancer.withholdingLocal)}인 지방소득세 ${w3.local}를 합친 값이에요. 최종 세금이 아니라 미리 내는 세금이고, 다음 해 5월 종합소득세 신고로 정산해요.` },
           { q: `${w3.total}를 뗐는데 환급받을 수 있나요?`, a: `수입에서 필요경비와 소득공제를 뺀 과세표준에 기본세율(6~45%)을 적용한 세금이 미리 낸 ${w3.total}보다 적으면 환급받아요. '5월 종합소득세' 탭에서 예상액을 확인할 수 있어요.` },
           { q: "프리랜서도 건강보험료를 내나요?", a: "직장가입자가 아니면 지역가입자로 소득과 재산을 기준으로 건강보험료를 내요. 5월 소득 신고 결과가 그해 11월부터 반영돼요. 이 계산기는 소득분과 입력한 재산 점수를 반영해요." },
-          { q: "원천징수 세율이 바뀐다는데 반영되나요?", a: "세율은 시행일 기준으로 관리돼요. 2026 세제개편안의 인하안(3%→2%)은 확정되기 전이라 현재는 반영하지 않았고, 확정되면 시행일부터 자동으로 바뀌어요. '계산 기준' 페이지에서 확정·미확정 항목을 볼 수 있어요." },
+          { q: "원천징수 세율이 바뀐다는데 반영되나요?", a: w33ChangeAnswer() },
           { q: "단순경비율은 어디서 확인하나요?", a: `업종코드(예: 940909)에 따라 달라요. 홈택스 > 세금신고 > 종합소득세 > 경비율 조회에서 확인할 수 있어요. 이 계산기의 기본값 ${pct(r.freelancer.defaultSimpleExpenseRate)}는 예시이니 꼭 바꿔서 사용하세요.` },
         ],
       };
@@ -102,7 +115,7 @@ export function seoFor(key: CalcKey, rs: Resolved): CalcSeo {
         description: `${y}년 귀속 연말정산 환급액·추가 납부액을 예측하고, 부부 중 누가 부양가족·카드 공제를 받아야 유리한지 모든 경우를 계산해 비교해요. 소득세법·조세특례제한법 원문 기준${prov}.`,
         faq: [
           { q: "연말정산 환급액은 어떻게 계산하나요?", a: "총급여에서 근로소득공제와 인적공제·4대보험·카드 등 소득공제를 뺀 과세표준에 기본세율을 적용해 산출세액을 구하고, 근로소득세액공제·자녀·연금계좌·특별(표준)세액공제를 뺀 결정세액을 구해요. 이 결정세액이 한 해 동안 매달 이미 낸 소득세(원천징수)보다 적으면 환급, 많으면 추가 납부예요." },
-          { q: "카드는 얼마를 써야 공제되나요?", a: `총급여의 ${pct(ye.card.minRatio)}(최저사용금액)를 넘는 부분부터 공제돼요. 신용카드 ${pct(ye.card.rate.credit)}, 체크카드·현금영수증 ${pct(ye.card.rate.debit)}, 전통시장·대중교통 ${pct(ye.card.rate.market)}를 공제하고, 한도는 총급여 ${comma(ye.card.highSalary)}원 이하 ${comma(ye.card.cap.low)}원, 초과 ${comma(ye.card.cap.high)}원이에요(자녀가 있으면 더 늘어요).` },
+          { q: "카드는 얼마를 써야 공제되나요?", a: `총급여의 ${pct(ye.card.minRatio)}(최저사용금액)를 넘는 부분부터 공제돼요. 신용카드 ${pct(ye.card.rate.credit)}, 체크카드·현금영수증 ${pct(ye.card.rate.debit)}, 전통시장${ye.card.transitSpecial ? "·대중교통" : ""} ${pct(ye.card.rate.market)}를 공제하고, 한도는 총급여 ${comma(ye.card.highSalary)}원 이하 ${comma(ye.card.cap.low)}원, 초과 ${comma(ye.card.cap.high)}원이에요(자녀가 있으면 더 늘어요).` },
           { q: "부부 중 누가 공제받는 게 유리한가요?", a: `부양가족 인적공제와 자녀 세액공제는 과세표준 세율이 높은 쪽이, 의료비(총급여의 ${pct(ye.medical.thresholdRatio)} 초과분만 공제)와 카드(최저사용금액 초과분만 공제)는 총급여가 낮은 쪽이 유리한 경우가 많아요. 사람마다 달라서 이 계산기는 모든 배분을 직접 계산해 세금이 가장 적은 안을 골라 줘요. 한 명의 부양가족을 부부가 동시에 공제받을 수는 없어요.` },
           { q: "부양가족 공제 조건은 무엇인가요?", a: `직계비속은 ${ye.person.childMaxAge}세 이하, 직계존속은 ${ye.person.parentMinAge}세 이상이고 연 소득금액 ${comma(ye.person.incomeLimit)}원(근로소득만 있으면 총급여 ${comma(ye.person.salaryLimit)}원) 이하여야 해요. 나이는 출생연도로 판정해요. 의료비·교육비는 나이·소득 제한이 없어요.` },
           { q: "부부 중 한 명이 프리랜서이면 어떻게 계산하나요?", a: "부부 비교 탭에서 각자 '프리랜서'를 고르면 그 사람은 5월 종합소득세(사업소득)로 계산해요. 근로소득이 없는 사람은 카드 소득공제와 의료비·교육비·보험료 공제를 받을 수 없어서, 가족의 이런 지출과 공동 카드는 근로자 쪽에서만 공제돼요. 자녀·부모 인적공제와 자녀세액공제는 두 사람 모두 받을 수 있어 모든 경우를 계산해 유리한 쪽을 알려 줘요." },

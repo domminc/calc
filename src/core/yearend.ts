@@ -25,7 +25,7 @@ export interface Dep {
   rel: Relation;
   /** 출생연도 (배우자는 쓰지 않음) */
   year: number;
-  /** 연 소득금액 100만원 초과(총급여 500만원 초과) → 기본공제 불가 */
+  /** 소득요건 초과(`person.incomeLimit`·`salaryLimit`) → 기본공제 불가 */
   highIncome: boolean;
   medical: number;
   /** 교육비 (자녀만) */
@@ -159,7 +159,7 @@ export interface CardResult {
   cap: number;
   extra: number;
   deduction: number;
-  /** 총급여 7천만원 이하(문화체육 사용분 우대) */
+  /** 총급여 7천만원 이하 (기본·추가 한도가 크다) */
   low: boolean;
 }
 
@@ -167,12 +167,14 @@ export interface CardResult {
 export function cardDeduction(y: YearendRates, salary: number, u: CardUsage, childCount: number): CardResult {
   const c = y.card;
   const low = salary <= c.highSalary;
-  // 총급여 7천만원 초과면 문화체육 사용분 우대가 없어 신용카드 사용분으로 본다
-  const K = pos(u.credit) + (low ? 0 : pos(u.culture));
+  // 문화체육 우대: 2026년까지는 총급여 7천만원 이하만, 2027년부터 모두. 우대가 없으면 신용카드 사용분으로 본다
+  const cultureOn = low || c.cultureAll;
+  // 대중교통 우대는 2027년에 폐지 → 결제수단에 따라 신용·직불로 나뉘는데, 수단을 모르므로 공제율이 낮은 신용카드로 본다
+  const K = pos(u.credit) + (cultureOn ? 0 : pos(u.culture)) + (c.transitSpecial ? 0 : pos(u.transit));
   const D = pos(u.debit);
-  const C = low ? pos(u.culture) : 0;
+  const C = cultureOn ? pos(u.culture) : 0;
   const M = pos(u.market);
-  const T = pos(u.transit);
+  const T = c.transitSpecial ? pos(u.transit) : 0;
   const total = K + D + C + M + T;
   const minUsage = pm(salary, c.minRatio);
   const cap = childCount >= 2 ? c.cap.withChild[low ? "low" : "high"].twoOrMore : childCount === 1 ? c.cap.withChild[low ? "low" : "high"].one : low ? c.cap.low : c.cap.high;
@@ -228,7 +230,7 @@ function regionalNps(ctx: YearCtx, income: number): number {
   return 6 * (half(ctx.h1) + half(ctx.h2));
 }
 
-/** 프리랜서(사업소득) 기본값: 수입 − 필요경비, 국민연금(지역) 추정, 3% 원천징수액 */
+/** 프리랜서(사업소득) 기본값: 수입 − 필요경비, 국민연금(지역) 추정, 원천징수액(그해 세율) */
 function prepareFreelancer(ctx: YearCtx, p: PersonInput): PersonBase {
   const revenue = pos(p.revenue);
   const expense = p.expenseMode === "rate" ? pm(revenue, p.expenseRate) : Math.min(pos(p.actualExpense), revenue);
@@ -342,10 +344,19 @@ export interface PersonResult {
 
 // ---------------------------------------------------------------- 근로자·프리랜서 공통 세액공제
 
-/** 자녀세액공제(8세 이상, 제59조의2)와 출산·입양 */
+/**
+ * 자녀세액공제 연령 (제59조의2제1항, 법률 제21548호 부칙 제2조): 2026년 9세부터 해마다 한 살씩 올라 13세 이상이 된다.
+ * 2017년생은 단계 적용에서 빠져 처음부터 13세 이상.
+ */
+export function childCreditEligible(y: YearendRates, year: number, birthYear: number): boolean {
+  const c = y.child;
+  return year - birthYear >= (birthYear === c.creditExceptBirthYear ? c.creditExceptMinAge : c.creditMinAge);
+}
+
+/** 자녀세액공제와 출산·입양 (출산·입양은 2027년 귀속부터 폐지 — 금액 0) */
 function familyCredits(ctx: YearCtx, p: PersonInput, eligible: readonly Dep[]): { child: number; birth: number } {
   const y = ctx.rates.yearend;
-  const kids = eligible.filter((d) => d.rel === "child" && ctx.year - d.year >= y.child.creditMinAge).length;
+  const kids = eligible.filter((d) => d.rel === "child" && childCreditEligible(y, ctx.year, d.year)).length;
   const cc = ctx.rates.incomeTax.childCredit;
   const child = kids === 0 ? 0 : kids === 1 ? cc.one : kids === 2 ? cc.two : cc.two + cc.perExtra * (kids - 2);
   const birth = p.birthChild === 1 ? y.child.birth.first : p.birthChild === 2 ? y.child.birth.second : p.birthChild === 3 ? y.child.birth.third : 0;
@@ -358,6 +369,8 @@ function pensionCredit(y: YearendRates, p: PersonInput, low: boolean): number {
   const base = Math.min(Math.min(p.pensionSavings, pn.savingsCap) + p.irp, pn.totalCap);
   return pm(base, low ? pn.rateLow : pn.rate);
 }
+
+const noBirthNotice = (year: number): Notice => ({ level: "info", code: "no-birth", text: `출산·입양 세액공제는 ${year}년 귀속에는 없어요(소득세법 개정으로 폐지).` });
 
 const zeroCard = (y: YearendRates): CardResult => cardDeduction(y, 0, { credit: 0, debit: 0, market: 0, transit: 0, culture: 0 }, 0);
 
@@ -399,6 +412,7 @@ function evaluateFreelancer(ctx: YearCtx, base: PersonBase, p: PersonInput, deps
 
   const lost = p.medicalSpouse + deps.reduce((s, d) => s + d.medical + d.education + d.premium + d.credit + d.debit, 0);
   if (lost > 0) notices.push({ level: "info", code: "fl-lost", text: "프리랜서(사업소득)는 의료비·교육비·보험료·카드 공제를 받을 수 없어서, 이 쪽에 배정된 가족 지출은 공제에 반영하지 않았어요." });
+  if (p.birthChild && !birth) notices.push(noBirthNotice(Y));
   if (capped) notices.push({ level: "info", code: "credit-cap", text: "세액공제가 산출세액보다 커서 결정세액이 0원이에요." });
 
   return {
@@ -534,6 +548,8 @@ export function evaluate(ctx: YearCtx, base: PersonBase, p: PersonInput, deps: r
   if (card.total > 0 && !card.over) {
     notices.push({ level: "info", code: "card-under", text: `카드 등 사용액 ${card.total.toLocaleString("ko-KR")}원이 최저사용금액(총급여의 ${pm(100, y.card.minRatio)}%, ${card.minUsage.toLocaleString("ko-KR")}원)을 넘지 못해 신용카드 공제가 없어요.` });
   }
+  if (p.transit > 0 && !y.card.transitSpecial) notices.push({ level: "info", code: "transit", text: `${Y}년 사용분부터 대중교통 우대 공제율이 없어져 신용카드 사용분으로 계산했어요. 체크카드로 냈다면 체크카드 칸에 넣으세요.` });
+  if (p.birthChild && !birth) notices.push(noBirthNotice(Y));
   if (limitedRaw > y.comprehensiveCap) notices.push({ level: "info", code: "cap", text: `신용카드·주택청약 공제가 종합한도 ${y.comprehensiveCap.toLocaleString("ko-KR")}원을 넘어 한도까지만 반영했어요.` });
   if (capped) notices.push({ level: "info", code: "credit-cap", text: "세액공제가 산출세액보다 커서 결정세액이 0원이에요. 남는 공제는 이월되지 않아요(기부금 제외)." });
   if (specialSum > 0 && !usedSpecial) notices.push({ level: "info", code: "standard", text: `보험료·의료비·교육비·기부금·월세 공제 합계(${specialSum.toLocaleString("ko-KR")}원)가 표준세액공제(${y.standardCredit.toLocaleString("ko-KR")}원)보다 작아 표준세액공제를 적용했어요.` });

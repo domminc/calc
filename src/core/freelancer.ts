@@ -1,13 +1,13 @@
 // 프리랜서 계산기. 식은 docs/FORMULAS.md §6
-import { resolveRates, todayKst, type Rates, type Resolved } from "./rates.ts";
+import { LATEST_YEAR, SUPPORTED_YEARS, resolveRates, todayKst, type Rates, type Resolved } from "./rates.ts";
 import { ltcPremium, npsLimitsAt } from "./rates.ts";
 import type { FieldErrors, Notice, Parsed } from "./types.ts";
 import { dateField, fixFamily, intField, parsed, toBool, toNumber, type Raw } from "./inputs.ts";
 import { clamp, floor10, floor1000, mulPpm, pct, ppm } from "./money.ts";
 
-// ---------- 사업소득 원천징수 (3.3%) ----------
+// ---------- 사업소득 원천징수 (2026년 3.3%, 2027년 지급분부터 2.2%·일부 직종 3.3%) ----------
 
-/** 원천징수 세율. 법이 바뀌면(예: 3%→2%) data/rates 의 freelancer.withholdingIncome 만 바꾼다. */
+/** 원천징수 세율. 법이 바뀌면 data/rates 의 freelancer.withholdingIncome(일반)·withholdingIncomeSpecial(예외 직종)만 바꾼다. */
 export interface W33Rates {
   /** 소득세율 (0.03) */
   income: number;
@@ -20,8 +20,15 @@ export interface W33Rates {
 /** 시험용 기본값 — 운영 코드는 항상 요율 세트에서 읽는다 (w33RatesOf) */
 export const W33_2026: W33Rates = { income: 0.03, local: 0.1, ei: 0 };
 
-export function w33RatesOf(rates: Rates, ei = 0): W33Rates {
-  return { income: rates.freelancer.withholdingIncome, local: rates.freelancer.withholdingLocal, ei };
+/** @param special 소득세법 제129조제1항제3호 단서의 직종(의료보건·보험모집·방문판매·음료품 배달)인가 */
+export function w33RatesOf(rates: Rates, ei = 0, special = false): W33Rates {
+  const f = rates.freelancer;
+  return { income: special ? f.withholdingIncomeSpecial : f.withholdingIncome, local: rates.freelancer.withholdingLocal, ei };
+}
+
+/** 직종에 따라 원천징수 세율이 다른 요율 세트인가 (2027년 지급분부터) */
+export function hasSpecialRate(rates: Rates): boolean {
+  return rates.freelancer.withholdingIncomeSpecial !== rates.freelancer.withholdingIncome;
 }
 
 /** 예술인·노무제공자 고용보험의 법정 본인 부담 비율 (고용보험료율 × 1/2, 시행령 제56조의5·6) */
@@ -98,8 +105,10 @@ export interface AnnualTaxInput {
   /** 연금보험료(국민연금) 납부액 — 소득공제 */
   pensionPaid: number;
   otherDeduction: number;
-  /** 기납부세액(소득세) 직접 지정. 없으면 수입×3% */
+  /** 기납부세액(소득세) 직접 지정. 없으면 수입 × 원천징수 소득세율 */
   prepaidOverride: number | undefined;
+  /** 원천징수 세율 예외 직종 */
+  special?: boolean;
 }
 
 export interface AnnualTaxResult {
@@ -151,14 +160,14 @@ export function calcAnnualTax(rates: Rates, input: AnnualTaxInput): AnnualTaxRes
   const credits = { child: childC, standard, total: childC + standard };
   const determinedTax = Math.max(0, br.tax - credits.total);
   const localTax = floor10(determinedTax * rates.incomeTax.localTaxRatio);
-  const w33 = w33RatesOf(rates);
+  const w33 = w33RatesOf(rates, 0, input.special);
   const prepaidTax = input.prepaidOverride ?? mulPpm(revenue, ppm(w33.income));
   const prepaidLocal = mulPpm(prepaidTax, ppm(w33.local));
   const settleIncomeTax = determinedTax - prepaidTax;
   const settleLocalTax = localTax - prepaidLocal;
   const settleTotal = settleIncomeTax + settleLocalTax;
   if (income <= 0) notices.push({ level: "info", code: "no-income", text: "필요경비가 수입 이상이라 소득금액이 0원이에요." });
-  if (taxBase === 0 && prepaidTax > 0) notices.push({ level: "info", code: "all-refund", text: `과세표준이 0원이라 미리 낸 ${w33Labels(w33RatesOf(rates)).total}를 전액 환급받을 수 있어요(신고 필요).` });
+  if (taxBase === 0 && prepaidTax > 0) notices.push({ level: "info", code: "all-refund", text: `과세표준이 0원이라 미리 낸 ${w33Labels(w33).total}를 전액 환급받을 수 있어요(신고 필요).` });
   if (input.expenseMode === "rate" && input.expenseRate >= 0.9) notices.push({ level: "warn", code: "rate-high", text: "경비율이 90% 이상이에요. 업종별 단순경비율 고시값이 맞는지 확인해 주세요." });
   return {
     input,
@@ -238,6 +247,8 @@ export type FreelancerTab = "w33" | "tax" | "net";
 
 export interface FreelancerInput {
   tab: FreelancerTab;
+  /** 원천징수 세율 예외 직종 (소득세법 제129조제1항제3호 단서) */
+  special: boolean;
   // 탭 A
   amountMode: "gross" | "net";
   amount: number;
@@ -245,6 +256,8 @@ export interface FreelancerInput {
   /** % 가 아닌 비율. 세전 금액에서 함께 떼는 고용보험(본인 부담). 0 = 공제 안 함 */
   eiRate: number;
   // 탭 B·C
+  /** 탭 B: 정산할 소득을 번 해 (원천징수 세율·공제는 그해 것을 쓴다) */
+  incomeYear: number;
   revenue: number;
   expenseMode: ExpenseMode;
   /** % 단위가 아닌 비율 (0.641) */
@@ -260,6 +273,24 @@ export interface FreelancerInput {
   cashExpense: number;
   useRegionalNps: boolean;
   asOf: string;
+}
+
+/** 5월 종합소득세의 귀속연도: 1~5월에는 신고할 직전 연도, 그 뒤에는 올해 (요율이 있는 연도 안에서) */
+function guessIncomeYear(asOf: string): number {
+  const y = Number(asOf.slice(0, 4));
+  return Number(asOf.slice(5, 7)) <= 5 ? y - 1 : y;
+}
+export function defaultIncomeYear(asOf: string): number {
+  return Math.min(Math.max(guessIncomeYear(asOf), Math.min(...SUPPORTED_YEARS)), LATEST_YEAR);
+}
+
+/** 탭 B 에 쓰는 요율: 기준일이 아니라 귀속연도의 것 (예: 2027년 5월 신고는 2026년에 뗀 세율로 정산) */
+export function incomeYearRates(input: FreelancerInput): Resolved {
+  const { set } = resolveRates(`${input.incomeYear}-12-31`);
+  const guess = guessIncomeYear(input.asOf);
+  const out: Resolved = { set, asOf: input.asOf };
+  if (guess > LATEST_YEAR && input.incomeYear === LATEST_YEAR) out.fallback = { requestedYear: guess, usedYear: LATEST_YEAR };
+  return out;
 }
 
 export function parseFreelancerInput(raw: Raw): Parsed<FreelancerInput> {
@@ -279,6 +310,12 @@ export function parseFreelancerInput(raw: Raw): Parsed<FreelancerInput> {
   const expenseMode: ExpenseMode = raw.expenseMode === "actual" ? "actual" : "rate";
   const ratePctRaw = toNumber(raw.expenseRate);
   const asOfDate = dateField(raw, "asOf", todayKst(), errors);
+  let incomeYear = defaultIncomeYear(asOfDate);
+  const iy = toNumber(raw.incomeYear);
+  if (iy !== undefined) {
+    if (!SUPPORTED_YEARS.includes(iy)) errors.incomeYear = `소득을 번 해는 ${SUPPORTED_YEARS.join("·")}년 중에서 골라 주세요.`;
+    else incomeYear = iy;
+  }
   let expenseRate = resolveRates(asOfDate).set.rates.freelancer.defaultSimpleExpenseRate;
   if (ratePctRaw !== undefined) {
     if (Number.isNaN(ratePctRaw) || ratePctRaw < 0 || ratePctRaw > 100) errors.expenseRate = "경비율은 0~100% 사이로 입력해 주세요.";
@@ -299,7 +336,7 @@ export function parseFreelancerInput(raw: Raw): Parsed<FreelancerInput> {
   const propertyScore = intField(raw, { field: "propertyScore", label: "재산 부과점수", def: 0, min: 0, max: 100_000_000, errors, integer: false });
   const cashExpense = intField(raw, { field: "cashExpense", label: "실제 지출 경비", def: 0, min: 0, max: 100_000_000_000, errors });
   return parsed(
-    { tab, amountMode, amount, months, eiRate, revenue, expenseMode, expenseRate, actualExpense, persons, children, pensionPaid, otherDeduction, prepaidOverride, propertyScore, cashExpense, useRegionalNps: toBool(raw.regionalNps, true), asOf: asOfDate },
+    { tab, special: raw.job === "special", incomeYear, amountMode, amount, months, eiRate, revenue, expenseMode, expenseRate, actualExpense, persons, children, pensionPaid, otherDeduction, prepaidOverride, propertyScore, cashExpense, useRegionalNps: toBool(raw.regionalNps, true), asOf: asOfDate },
     errors,
     adjusted,
   );
@@ -318,12 +355,23 @@ export interface W33Result {
 }
 
 export function calcW33(input: FreelancerInput, rates: Rates): W33Result {
-  const r = w33RatesOf(rates, input.eiRate);
+  const r = w33RatesOf(rates, input.eiRate, input.special);
   const fromNet = input.amountMode === "net";
   const gross = fromNet ? grossFromNet33(input.amount, r) : input.amount;
   const w = withholding33(gross, r);
   const notices: Notice[] = [];
   if (w.exempt) notices.push({ level: "info", code: "exempt", text: "소득세가 1,000원 미만이라 원천징수하지 않아요(소액부징수)." });
+  if (hasSpecialRate(rates)) {
+    const general = w33Labels(w33RatesOf(rates));
+    const sp = w33Labels(w33RatesOf(rates, 0, true));
+    notices.push({
+      level: "info",
+      code: "w33-job",
+      text: input.special
+        ? `${rates.freelancer.specialJobs}은 ${sp.total}를 떼요. 그 밖의 인적용역은 ${general.total}예요.`
+        : `${rates.freelancer.specialJobs}은 ${general.total}가 아니라 ${sp.total}를 떼요. 해당하면 '직종'을 바꿔 주세요. 일한 날이 아니라 지급일 기준이에요.`,
+    });
+  }
   if (r.ei > 0) {
     const legal = legalEiWorkerRate(rates);
     notices.push({
@@ -360,10 +408,11 @@ export function annualTaxInputOf(i: FreelancerInput, pension: number): AnnualTax
     pensionPaid: pension,
     otherDeduction: i.otherDeduction,
     prepaidOverride: i.prepaidOverride,
+    special: i.special,
   };
 }
 
-export function calcTab(input: FreelancerInput, resolved: Resolved = resolveRates(input.asOf)) {
+export function calcTab(input: FreelancerInput, resolved: Resolved = incomeYearRates(input)) {
   return calcAnnualTax(resolved.set.rates, annualTaxInputOf(input, input.pensionPaid));
 }
 

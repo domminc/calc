@@ -42,12 +42,12 @@ function freelancerSteps(ctx: YearCtx, p: PersonInput, r: PersonResult): Step[] 
     { label: "− 국민연금(연금보험료공제)", basis: est(b.npsEstimated, "사업소득으로 지역가입자 보험료 추정 (제51조의3)"), amount: r.nps },
     { label: "= 과세표준", basis: "사업소득금액 − 소득공제 합계", amount: r.taxBase, sum: true, always: true },
     { label: "산출세액", basis: `기본세율 ${pct(r.marginalRate)} 구간 (소득세법 제55조)`, amount: r.computedTax, sum: true, always: true },
-    { label: "− 자녀세액공제", basis: `8세 이상 자녀${c.birth ? " + 출산·입양" : ""} (제59조의2)`, amount: c.child + c.birth },
+    { label: "− 자녀세액공제", basis: `${ctx.rates.yearend.child.creditMinAge}세 이상 자녀${c.birth ? " + 출산·입양" : ""} (제59조의2)`, amount: c.child + c.birth },
     { label: "− 연금계좌세액공제", basis: "연금저축·IRP 납입액 기준 (제59조의3)", amount: c.pension },
     { label: "− 표준세액공제", basis: "근로소득이 없는 종합소득자 (제59조의4 제9항)", amount: c.standard, always: true },
     { label: "= 결정세액", basis: c.capped ? "세액공제가 산출세액을 넘어 0원까지만" : "산출세액 − 세액공제", amount: r.determinedTax, sum: true, always: true },
     { label: "+ 지방소득세", basis: "결정세액의 10%", amount: r.localTax, always: true },
-    { label: "− 이미 낸 세금", basis: `소득세 ${wonText(r.prepaidTax)} + 지방소득세 ${wonText(r.prepaidLocal)} (${est(b.prepaidEstimated, "수입의 원천징수 3%로 추정")})`, amount: r.prepaidTax + r.prepaidLocal, always: true },
+    { label: "− 이미 낸 세금", basis: `소득세 ${wonText(r.prepaidTax)} + 지방소득세 ${wonText(r.prepaidLocal)} (${est(b.prepaidEstimated, `수입의 원천징수 ${pct(ctx.rates.freelancer.withholdingIncome)}로 추정`)})`, amount: r.prepaidTax + r.prepaidLocal, always: true },
     { label: r.settleTotal < 0 ? "= 예상 환급액 (5월 신고)" : "= 예상 추가 납부액 (5월 신고)", basis: "결정세액 + 지방소득세 − 이미 낸 세금", amount: Math.abs(r.settleTotal), sum: true, always: true },
   ];
 }
@@ -78,7 +78,7 @@ export function personSteps(ctx: YearCtx, p: PersonInput, r: PersonResult): Step
     { label: "= 과세표준", basis: "근로소득금액 − 소득공제 합계", amount: r.taxBase, sum: true, always: true },
     { label: "산출세액", basis: `기본세율 ${pct(r.marginalRate)} 구간 (소득세법 제55조)`, amount: r.computedTax, sum: true, always: true },
     { label: "− 근로소득세액공제", basis: "산출세액 구간별 공제, 총급여별 한도 (제59조)", amount: c.earned, always: true },
-    { label: "− 자녀세액공제", basis: `8세 이상 자녀${c.birth ? " + 출산·입양" : ""} (제59조의2)`, amount: c.child + c.birth },
+    { label: "− 자녀세액공제", basis: `${ctx.rates.yearend.child.creditMinAge}세 이상 자녀${c.birth ? " + 출산·입양" : ""} (제59조의2)`, amount: c.child + c.birth },
     { label: "− 연금계좌세액공제", basis: "연금저축·IRP 납입액 기준 (제59조의3)", amount: c.pension },
     { label: "− 보장성 보험료", basis: "특별세액공제", amount: c.insurance },
     { label: "− 의료비", basis: `총급여의 ${pct(y.medical.thresholdRatio)} 초과분${r.medicalBase ? ` (공제 대상 ${wonText(r.medicalBase)})` : ""}`, amount: c.medical },
@@ -110,8 +110,8 @@ const NOT_COVERED_FREELANCER = [
   "프리랜서: 건강보험료는 소득공제가 되지 않아 계산에 넣지 않았고, 다른 소득(근로·이자·배당 등)과의 합산은 하지 않았어요",
 ];
 
-function coverage(freelancer = false): string {
-  const list = [...NOT_COVERED, ...(freelancer ? NOT_COVERED_FREELANCER : [])];
+function coverage(ctx: YearCtx, freelancer = false): string {
+  const list = [...NOT_COVERED, ...(ctx.rates.yearend.notCovered as readonly string[]), ...(freelancer ? NOT_COVERED_FREELANCER : [])];
   return details("이 계산기가 반영하지 않는 항목", `<ul>${list.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><p class="muted">해당하면 홈택스 '연말정산 미리보기'나 회사 담당자에게 확인하세요.</p>`);
 }
 
@@ -119,7 +119,7 @@ function estimateNotices(r: PersonResult, who = ""): Notice[] {
   const out: Notice[] = [];
   if (r.kind === "freelancer") {
     if (r.base.npsEstimated) out.push({ level: "info", code: "ins-est", text: `${who}국민연금(지역가입)은 사업소득으로 추정한 값이에요. 납부 내역의 연간 합계를 '직접 입력'하면 더 정확해요.` });
-    if (r.base.prepaidEstimated) out.push({ level: "info", code: "prepaid-est", text: `${who}이미 낸 소득세는 수입의 원천징수 3%로 추정한 값이에요. 실제로 뗀 금액을 '직접 입력'하면 더 정확해요.` });
+    if (r.base.prepaidEstimated) out.push({ level: "info", code: "prepaid-est", text: `${who}이미 낸 소득세는 수입에 그해 원천징수 세율을 곱해 추정한 값이에요. 실제로 뗀 금액을 '직접 입력'하면 더 정확해요.` });
     return out;
   }
   if (r.base.npsEstimated || r.base.healthEstimated) out.push({ level: "info", code: "ins-est", text: `${who}4대보험료는 총급여로 추정한 값이에요. 급여명세서의 합계를 '직접 입력'하면 더 정확해요.` });
@@ -143,7 +143,7 @@ ${adjusted.length ? `<ul class="notices">${adjusted.map((t) => `<li class="notic
 <dl class="kv"><div><dt>총급여</dt><dd>${wonText(r.salary)}</dd></div><div><dt>과세표준</dt><dd>${wonText(r.taxBase)}</dd></div><div><dt>세액공제 합계</dt><dd>${wonText(r.credits.total)}</dd></div></dl>
 ${tipsHtml}
 <section><h3>계산 과정</h3>${stepTable(personSteps(ctx, inp.a, r))}</section>
-${coverage()}
+${coverage(ctx)}
 <p class="muted">${esc(inp.year)}년 소득의 연말정산은 ${esc(inp.year + 1)}년 2월 급여에서 정산돼요. 추가 납부가 많으면 2~4월에 나눠 낼 수 있어요.</p>
 <p class="disclaimer">${esc(disclaimer)} 공제 대상 여부와 증빙은 국세청 연말정산 간소화 자료가 기준이에요.</p></div>`;
 }
@@ -208,6 +208,6 @@ ${adjusted.length ? `<ul class="notices">${adjusted.map((t) => `<li class="notic
 <section><h3>배분별 세금 비교</h3>${scenarios}</section>
 ${depsHtml}${cardHtml}${freeNote}${tip}
 ${steps("나의", inp.a, best.a)}${steps("배우자의", inp.b, best.b)}
-${coverage(anyFree)}
+${coverage(ctx, anyFree)}
 <p class="disclaimer">${esc(disclaimer)} 실제로는 가족 한 명을 부부가 동시에 공제받을 수 없고, 의료비·교육비는 실제로 낸 사람만 공제받아요. 카드 사용액은 본인 명의 카드만 공제돼요.</p></div>`;
 }
