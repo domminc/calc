@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-22",
+ "checkedAt": "2026-12-23",
  "laws": {
   "소득세법": [
    {
@@ -18,24 +18,10 @@
    },
    {
     "status": "시행예정",
-    "mst": "237497",
-    "promulgated": "20211208",
-    "effective": "20270101",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "247467",
     "promulgated": "20221231",
     "effective": "20270101",
     "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "252783",
-    "promulgated": "20230718",
-    "effective": "20270101",
-    "kind": "타법개정"
    },
    {
     "status": "시행예정",
@@ -67,16 +53,44 @@
    },
    {
     "status": "시행예정",
-    "mst": "267581",
-    "promulgated": "20241231",
+    "mst": "292829",
+    "promulgated": "20261222",
     "effective": "20280101",
     "kind": "일부개정"
    },
    {
     "status": "시행예정",
-    "mst": "292829",
-    "promulgated": "20261222",
-    "effective": "20280101",
+    "mst": "224801",
+    "promulgated": "20201229",
+    "effective": "20290101",
+    "kind": "일부개정"
+   },
+   {
+    "status": "시행예정",
+    "mst": "237497",
+    "promulgated": "20211208",
+    "effective": "20290101",
+    "kind": "일부개정"
+   },
+   {
+    "status": "시행예정",
+    "mst": "247467",
+    "promulgated": "20221231",
+    "effective": "20290101",
+    "kind": "일부개정"
+   },
+   {
+    "status": "시행예정",
+    "mst": "252783",
+    "promulgated": "20230718",
+    "effective": "20290101",
+    "kind": "타법개정"
+   },
+   {
+    "status": "시행예정",
+    "mst": "267581",
+    "promulgated": "20241231",
+    "effective": "20290101",
     "kind": "일부개정"
    },
    {
@@ -84,6 +98,20 @@
     "mst": "292829",
     "promulgated": "20261222",
     "effective": "20290101",
+    "kind": "일부개정"
+   },
+   {
+    "status": "시행예정",
+    "mst": "224801",
+    "promulgated": "20201229",
+    "effective": "20300101",
+    "kind": "일부개정"
+   },
+   {
+    "status": "시행예정",
+    "mst": "267581",
+    "promulgated": "20241231",
+    "effective": "20300101",
     "kind": "일부개정"
    }
   ],
@@ -271,13 +299,6 @@
    },
    {
     "status": "시행예정",
-    "mst": "212779",
-    "promulgated": "20191231",
-    "effective": "20270101",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "247473",
     "promulgated": "20221231",
     "effective": "20270101",
@@ -287,13 +308,6 @@
     "status": "시행예정",
     "mst": "257993",
     "promulgated": "20231231",
-    "effective": "20270101",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "267555",
-    "promulgated": "20241231",
     "effective": "20270101",
     "kind": "일부개정"
    },
@@ -366,6 +380,27 @@
     "promulgated": "20090130",
     "effective": "20280101",
     "kind": "타법개정"
+   },
+   {
+    "status": "시행예정",
+    "mst": "212779",
+    "promulgated": "20191231",
+    "effective": "20290101",
+    "kind": "일부개정"
+   },
+   {
+    "status": "시행예정",
+    "mst": "257993",
+    "promulgated": "20231231",
+    "effective": "20290101",
+    "kind": "일부개정"
+   },
+   {
+    "status": "시행예정",
+    "mst": "267555",
+    "promulgated": "20241231",
+    "effective": "20290101",
+    "kind": "일부개정"
    },
    {
     "status": "시행예정",
