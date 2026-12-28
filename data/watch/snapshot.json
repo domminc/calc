@@ -1,5 +1,5 @@
 {
- "checkedAt": "2026-12-25",
+ "checkedAt": "2026-12-29",
  "laws": {
   "소득세법": [
    {
@@ -146,10 +146,10 @@
    },
    {
     "status": "현행",
-    "mst": "292131",
-    "promulgated": "20261201",
-    "effective": "20261203",
-    "kind": "타법개정"
+    "mst": "293357",
+    "promulgated": "20261229",
+    "effective": "20261229",
+    "kind": "일부개정"
    },
    {
     "status": "시행예정",
@@ -473,9 +473,16 @@
   "국민연금법 시행령": [
    {
     "status": "현행",
-    "mst": "272577",
-    "promulgated": "20250625",
-    "effective": "20260101",
+    "mst": "293449",
+    "promulgated": "20261229",
+    "effective": "20261229",
+    "kind": "일부개정"
+   },
+   {
+    "status": "시행예정",
+    "mst": "293449",
+    "promulgated": "20261229",
+    "effective": "20270101",
     "kind": "일부개정"
    }
   ],
@@ -533,6 +540,13 @@
     "mst": "286011",
     "promulgated": "20260512",
     "effective": "20260512",
+    "kind": "일부개정"
+   },
+   {
+    "status": "시행예정",
+    "mst": "293457",
+    "promulgated": "20261229",
+    "effective": "20270101",
     "kind": "일부개정"
    }
   ],

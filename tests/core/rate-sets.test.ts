@@ -3,7 +3,7 @@ import { RATE_SETS, SUPPORTED_YEARS, deepMerge, ltcPremium, rateNotices, resolve
 import { calcInsurance } from "../../src/core/insurance.ts";
 import { calcSalary, parseSalaryInput } from "../../src/core/salary.ts";
 import { calcPayroll, parsePayrollInput } from "../../src/core/payroll.ts";
-import { calcTab, calcW33, parseFreelancerInput } from "../../src/core/freelancer.ts";
+import { calcRegional, calcTab, calcW33, parseFreelancerInput } from "../../src/core/freelancer.ts";
 import { compute } from "../../src/render/calculators.ts";
 
 describe("시행일 기준 요율 세트 (법이 바뀌면 시행일에 맞춰 자동 전환)", () => {
@@ -28,7 +28,7 @@ describe("시행일 기준 요율 세트 (법이 바뀌면 시행일에 맞춰 �
     expect(a.labor.minHourlyWage).toBe(10_320);
     expect(b.nhis.rate).toBe(a.nhis.rate); // 7.19% 동결
     expect(a.nhis.ltc.rate).toBe(0.009448);
-    expect(b.nhis.ltc.rate).toBe(0.009994); // 2026.10.30 장기요양위원회 의결 (보건복지부 보도자료)
+    expect(b.nhis.ltc.rate).toBe(0.009994); // 노인장기요양보험법 시행령 제4조 (대통령령 제37003호)
     expect(b.nhis.ltc.ratioOfNhis).toBe(0.139);
     expect(b.nhis.ltc.ratioRoundFrom).toBe(a.nhis.ltc.ratioRoundFrom); // 반올림 규정은 승계
     expect(b.ei).toEqual(a.ei);
@@ -43,6 +43,17 @@ describe("시행일 기준 요율 세트 (법이 바뀌면 시행일에 맞춰 �
     expect(r26.rows[2]!.worker).toBe(14_170);
     expect(r27.rows[2]!.worker).toBe(14_990); // ⌊107,850 × 0.1390⌋₁₀
     expect(r27.workerTotal - r26.workerTotal).toBe(7_500 + 820);
+  });
+
+  it("UT-R14 건강보험료 상한은 2027년 1월부터 9,431,580원(본인·지역 4,715,790원), 하한은 20,160원 그대로 (보건복지부고시 제2026-280호)", () => {
+    const at = (asOf: string) => {
+      const { rates } = resolveRates(asOf).set;
+      const nhis = (taxableMonthly: number) => calcInsurance(rates, { taxableMonthly, asOf }).rows[1]!;
+      const regional = (annualIncome: number) => calcRegional(rates, { annualIncome, propertyScore: 0, asOf }).nhis;
+      return { hi: nhis(200_000_000).worker, badge: nhis(200_000_000).badge, lo: nhis(100_000).worker, regHi: regional(2_400_000_000), regLo: regional(0) };
+    };
+    expect(at("2026-12-31")).toEqual({ hi: 4_591_740, badge: "상한 적용", lo: 10_080, regHi: 4_591_740, regLo: 20_160 });
+    expect(at("2027-01-01")).toEqual({ hi: 4_715_790, badge: "상한 적용", lo: 10_080, regHi: 4_715_790, regLo: 20_160 });
   });
 
   it("UT-R5 연봉 계산이 기준일에 따라 달라지고, 2027 에는 잠정 안내가 붙는다", () => {
