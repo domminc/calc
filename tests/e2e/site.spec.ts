@@ -206,7 +206,8 @@ test.describe("SEO·기준 페이지", () => {
 
   test("E41 계산 기준: 미확정 항목 11개와 간이세액표 구간 수가 공개된다", async ({ page }) => {
     await page.goto("/basis");
-    for (const id of ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U11", "U12", "U13"]) await expect(page.getByRole("cell", { name: id, exact: true })).toBeVisible();
+    for (const id of ["U1", "U2", "U3", "U4", "U5", "U6", "U8", "U11", "U12", "U13"]) await expect(page.getByRole("cell", { name: id, exact: true })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "U7", exact: true })).toHaveCount(0); // 상·하한은 고시 원문으로 확정
     await expect(page.locator("body")).toContainText("646개 구간");
     await expect(page.locator("body")).toContainText("1,400만원 이하".replace("만원 이하", "") === "" ? "" : "6%");
   });
