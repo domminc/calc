@@ -157,8 +157,13 @@ export function calcPayroll(input: PayrollInput, resolved: Resolved = resolveRat
     deductions.push(line("tax", "소득세", wh.tax, `근로소득 간이세액표 (월 과세급여 ${taxable.toLocaleString("ko-KR")}원)`));
     deductions.push(line("local", "지방소득세", wh.localTax, "소득세의 10%"));
     notices.push(...ins.notices);
+    // 고용보험 가입 기준: minMonthlyPay 가 0 이면 근로시간(월 60시간), 아니면 월 보수 (2027.1.1~)
+    const eiMinPay = rates.ei.minMonthlyPay;
     if (input.kind === "hourly" && input.weeklyHours < 15) {
-      notices.push({ level: "warn", code: "short-hours", text: "주 15시간 미만(초단시간) 근로자는 고용보험·국민연금·건강보험 가입 대상이 아닐 수 있어요. 가입 여부를 확인해 주세요." });
+      notices.push({ level: "warn", code: "short-hours", text: `주 15시간 미만(초단시간) 근로자는 ${eiMinPay > 0 ? "" : "고용보험·"}국민연금·건강보험 가입 대상이 아닐 수 있어요. 가입 여부를 확인해 주세요.` });
+    }
+    if (taxable > 0 && taxable < eiMinPay) {
+      notices.push({ level: "warn", code: "ei-min-pay", text: `고용보험은 월 보수 ${eiMinPay.toLocaleString("ko-KR")}원 이상이면 근로시간과 관계없이 가입해요. 그보다 적으면 대상이 아닐 수 있어요(여러 곳의 보수를 합쳐 기준을 넘으면 신청해서 가입할 수 있어요).` });
     }
   }
   const totalDeduction = deductions.reduce((s, l) => s + l.amount, 0);

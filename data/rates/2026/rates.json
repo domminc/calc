@@ -119,6 +119,7 @@
   "ei": {
     "workerRate": 0.009,
     "employerRate": 0.009,
+    "minMonthlyPay": 0,
     "premiumUnit": 10,
     "stabilization": [
       {
