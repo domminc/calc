@@ -31,7 +31,10 @@ describe("시행일 기준 요율 세트 (법이 바뀌면 시행일에 맞춰 �
     expect(b.nhis.ltc.rate).toBe(0.009994); // 노인장기요양보험법 시행령 제4조 (대통령령 제37003호)
     expect(b.nhis.ltc.ratioOfNhis).toBe(0.139);
     expect(b.nhis.ltc.ratioRoundFrom).toBe(a.nhis.ltc.ratioRoundFrom); // 반올림 규정은 승계
-    expect(b.ei).toEqual(a.ei);
+    expect([a.ei.workerRate, a.ei.employerRate]).toEqual([0.009, 0.009]);
+    expect([b.ei.workerRate, b.ei.employerRate]).toEqual([0.01, 0.01]); // 보험료징수법 시행령 제12조 (2026-12-29 국무회의 의결)
+    expect(b.ei.stabilization).toEqual(a.ei.stabilization); // 고용안정·직능개발 요율은 승계
+    expect(b.freelancer.employmentInsurance.rate).toBe(a.freelancer.employmentInsurance.rate); // 예술인·노무제공자 1.6% 는 개정 대상 아님
     expect(resolveRates("2027-03-01").set.withholdingYear).toBe(2026); // 2027 간이세액표 공포 전 → 2026 표
   });
 
@@ -42,7 +45,7 @@ describe("시행일 기준 요율 세트 (법이 바뀌면 시행일에 맞춰 �
     expect(r27.rows[0]!.worker).toBe(150_000);
     expect(r26.rows[2]!.worker).toBe(14_170);
     expect(r27.rows[2]!.worker).toBe(14_990); // ⌊107,850 × 0.1390⌋₁₀
-    expect(r27.workerTotal - r26.workerTotal).toBe(7_500 + 820);
+    expect(r27.workerTotal - r26.workerTotal).toBe(7_500 + 820 + 3_000);
   });
 
   it("UT-R14 건강보험료 상한은 2027년 1월부터 9,431,580원(본인·지역 4,715,790원), 하한은 20,160원 그대로 (보건복지부고시 제2026-280호)", () => {
@@ -56,6 +59,25 @@ describe("시행일 기준 요율 세트 (법이 바뀌면 시행일에 맞춰 �
     expect(at("2027-01-01")).toEqual({ hi: 4_715_790, badge: "상한 적용", lo: 10_080, regHi: 4_715_790, regLo: 20_160 });
   });
 
+  it("UT-R15 고용보험 실업급여 요율은 2027-01-01 부터 근로자·사업주 각각 1.0%", () => {
+    const ei = (asOf: string) => calcInsurance(resolveRates(asOf).set.rates, { taxableMonthly: 3_000_000, asOf }).rows.find((r) => r.key === "ei")!;
+    expect(ei("2026-12-31")).toMatchObject({ worker: 27_000, employer: 34_500 });
+    expect(ei("2027-01-01")).toMatchObject({ worker: 30_000, employer: 37_500 }); // 사업주: 1.0% + 고용안정 0.25%
+  });
+
+  it("UT-R16 고용보험 가입 기준 안내: 2026 은 근로시간, 2027 은 월 보수 80만원", () => {
+    const notes = (asOf: string, weekly: number, wage = 12_000) => {
+      const n = calcPayroll(parsePayrollInput({ kind: "hourly", wage, weekly, asOf }).value).notices;
+      return { short: n.find((x) => x.code === "short-hours")?.text, pay: n.find((x) => x.code === "ei-min-pay")?.text };
+    };
+    expect(notes("2026-12-31", 14).short).toContain("고용보험·국민연금");
+    expect(notes("2026-12-31", 14).pay).toBeUndefined();
+    expect(notes("2027-01-01", 14).short).not.toContain("고용보험");
+    expect(notes("2027-01-01", 14).pay).toContain("800,000원"); // 월 61시간 × 12,000 = 732,000
+    expect(notes("2027-01-01", 14, 20_000).pay).toBeUndefined(); // 월 보수 80만원 이상
+    expect(notes("2027-01-01", 40).pay).toBeUndefined();
+  });
+
   it("UT-R5 연봉 계산이 기준일에 따라 달라지고, 2027 에는 잠정 안내가 붙는다", () => {
     const p = (asOf: string) => parseSalaryInput({ annual: 40_000_000, asOf }).value;
     const n26 = calcSalary(p("2026-10-10")).netMonthly;
@@ -63,7 +85,8 @@ describe("시행일 기준 요율 세트 (법이 바뀌면 시행일에 맞춰 �
     expect(n27).toBeLessThan(n26);
     const out = compute("salary", { annual: 40_000_000, asOf: "2027-03-01" });
     expect(out.html).toContain("2027년 요율은 일부만 확정돼 있어요");
-    expect(out.html).toContain("고용보험료율");
+    expect(out.html).toContain("산재보험 요율"); // 확정 전 항목
+    expect(out.html).not.toContain("고용보험료율"); // 확정되어 잠정 목록에서 빠짐
     expect(out.html).toContain("건강보험료 × 13.90%"); // 확정된 2027 장기요양 비율
     expect(compute("salary", { annual: 40_000_000, asOf: "2026-10-10" }).html).not.toContain("일부만 확정");
   });
