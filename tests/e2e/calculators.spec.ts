@@ -133,9 +133,16 @@ test.describe("프리랜서 계산기", () => {
     await page.goto("/freelancer?asOf=2027-01-01&amount=1000000");
     await expectHero(page, 978_000);
     await expect(page.locator("#result")).toContainText("소득세 (2%)");
+    await expect(page.locator("#result")).toContainText("음료 배달은 3.3%예요");
+    // 직종은 고급 설정 안에 접혀 있고, 예외 직종으로 저장된 주소는 펼쳐진 채로 열린다
+    await expect(page.locator("#f-job")).toBeHidden();
+    await page.getByText("고급 설정 (직종·기준일)").click();
     await page.locator("#f-job").selectOption("special");
     await expectHero(page, 967_000);
     await expect.poll(() => page.url()).toContain("job=special");
+    await page.reload();
+    await expect(page.locator("#f-job")).toBeVisible();
+    await expectHero(page, 967_000);
   });
 
   test("E14b 5월 종합소득세: 2027년 5월에 열면 2026년 소득(3.3%)으로, 귀속연도를 2027로 바꾸면 2.2%로 정산", async ({ page }) => {

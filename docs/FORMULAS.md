@@ -152,7 +152,7 @@ T = 총지급 − 비과세   → §2, §3 적용
 ## 6. 프리랜서
 
 ### 6.1 원천징수 (3.3%, 2027년 지급분부터 2.2%)
-세율 `t` = `freelancer.withholdingIncome`(일반) 또는 `withholdingIncomeSpecial`(입력 `job=special`, 예외 직종). 2026: 둘 다 3%, 2027: 2% / 3%. 아래 예시는 3% 기준.
+세율 `t` = `freelancer.withholdingIncome`(일반) 또는 `withholdingIncomeSpecial`(입력 `job=special`, 예외 직종 — 화면에서는 고급 설정 안의 '직종'). 2026: 둘 다 3%, 2027: 2% / 3%. 아래 예시는 3% 기준.
 ```
 소득세 R = (gross × t) 의 원 미만 절사 ,  R < 1,000 이면 R = 0 (소액부징수)
 지방소득세 L = ⌊R × 10%⌋ (원 미만 절사) ,  R = 0 이면 0

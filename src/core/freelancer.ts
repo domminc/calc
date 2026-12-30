@@ -36,6 +36,9 @@ export function legalEiWorkerRate(rates: Rates): number {
   return rates.freelancer.employmentInsurance.rate * rates.freelancer.employmentInsurance.workerShare;
 }
 
+/** 세율 인하에서 빠진 직종의 짧은 이름 (법령상 정식 이름은 요율의 specialJobs — FAQ·계산 기준에 쓴다) */
+export const SPECIAL_JOBS_SHORT = "의료보건·보험모집·방문판매·음료 배달";
+
 /** 표시용: 합계 세율 "3.3%", 소득세율 "3%", 지방소득세율 "0.3%", 고용보험 공제율 */
 export function w33Labels(r: W33Rates): { total: string; income: string; local: string; ei: string } {
   return { total: pct(r.income * (1 + r.local)), income: pct(r.income), local: pct(r.income * r.local), ei: pct(r.ei) };
@@ -368,8 +371,8 @@ export function calcW33(input: FreelancerInput, rates: Rates): W33Result {
       level: "info",
       code: "w33-job",
       text: input.special
-        ? `${rates.freelancer.specialJobs}은 ${sp.total}를 떼요. 그 밖의 인적용역은 ${general.total}예요.`
-        : `${rates.freelancer.specialJobs}은 ${general.total}가 아니라 ${sp.total}를 떼요. 해당하면 '직종'을 바꿔 주세요. 일한 날이 아니라 지급일 기준이에요.`,
+        ? `${sp.total}를 떼는 직종으로 계산했어요. 그 밖의 인적용역은 ${general.total}예요.`
+        : `${SPECIAL_JOBS_SHORT}은 ${sp.total}예요. 고급 설정에서 직종을 바꿔 주세요.`,
     });
   }
   if (r.ei > 0) {

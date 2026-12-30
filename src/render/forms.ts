@@ -6,7 +6,7 @@ import type { FreelancerInput } from "../core/freelancer.ts";
 import type { FieldErrors } from "../core/types.ts";
 import { RATE_SETS, SUPPORTED_YEARS, type Rates } from "../core/rates.ts";
 import { pct } from "../core/money.ts";
-import { hasSpecialRate, legalEiWorkerRate, w33Labels, w33RatesOf } from "../core/freelancer.ts";
+import { hasSpecialRate, legalEiWorkerRate, SPECIAL_JOBS_SHORT, w33Labels, w33RatesOf } from "../core/freelancer.ts";
 import { comma, esc, hangulWon } from "./html.ts";
 
 /** 폼 문구에 쓰는 요율 (기준일의 요율 세트) — 문구에 숫자를 직접 쓰지 않고 여기서 읽는다 */
@@ -162,13 +162,12 @@ export function freelancerForm(i: FreelancerInput, errors: Errors, ctx: FormCtx)
   const t = i.tab;
   const rt = ctx.rates;
   const w3 = w33Labels(w33RatesOf(rt, 0, i.special));
-  // 직종별 세율은 2027년 지급분부터 갈린다. 기준일을 바꿔도 폼은 다시 그리지 않으므로 항상 보여 준다
-  const total = (sp: boolean) => byYear((r) => w33Labels(w33RatesOf(r, 0, sp)).total);
+  // 직종별 세율은 2027년 지급분부터 갈린다. 대부분은 일반 세율이라 고급 설정 안에 둔다 (예외 직종으로 열린 링크는 펼쳐서 보여 준다)
+  const specialTotal = byYear((r) => w33Labels(w33RatesOf(r, 0, true)).total);
   const job = RATE_SETS.some((s) => hasSpecialRate(s.rates))
-    ? select({ name: "job", label: "직종 (원천징수 세율)", value: i.special ? "special" : "general", options: [{ value: "general", label: "일반 인적용역" }, { value: "special", label: "의료보건·보험모집·방문판매·음료 배달" }], hint: `일반 ${total(false)} · 의료보건 등 ${total(true)}. 돈을 받는 날 기준이에요.` })
+    ? select({ name: "job", label: "직종", value: i.special ? "special" : "general", options: [{ value: "general", label: "일반 인적용역" }, { value: "special", label: SPECIAL_JOBS_SHORT }], hint: `${SPECIAL_JOBS_SHORT}은 ${specialTotal}를 떼요.` })
     : "";
   return `${segmented({ name: "tab", label: "무엇을 계산할까요?", value: t, options: [{ value: "w33", label: `${w3.total} 원천징수` }, { value: "tax", label: "5월 종합소득세" }, { value: "net", label: "월 실수령 종합" }] })}
-${job}
 <div data-when="tab=w33"${t === "w33" ? "" : " hidden"}>
 ${segmented({ name: "amountMode", label: "입력할 금액", value: i.amountMode, options: [{ value: "gross", label: "세전 금액 → 실수령" }, { value: "net", label: "받고 싶은 실수령 → 세전" }] })}
 ${money({ name: "amount", label: i.amountMode === "net" ? "받고 싶은 실수령 금액" : "세전 금액 (계약 금액)", value: i.amount, errors, slider: { min: 0, max: 20_000_000, step: 100_000 }, chips: [{ label: "100만", value: 1_000_000 }, { label: "300만", value: 3_000_000 }, { label: "500만", value: 5_000_000 }, { label: "1,000만", value: 10_000_000 }] })}
@@ -188,10 +187,13 @@ ${money({ name: "cashExpense", label: "실제로 쓴 사업 경비 (연)", value
 ${decimal({ name: "propertyScore", label: "재산 보험료 부과점수", value: String(i.propertyScore), suffix: "점", hint: "모르면 0. 공단 모의계산에서 확인할 수 있어요. 1점 = ${rt.nhis.regionalScoreUnitPrice}원.", errors })}
 ${check({ name: "regionalNps", label: "지역가입자 국민연금 포함", checked: i.useRegionalNps, hint: "납부예외이거나 가입 대상이 아니면 해제하세요." })}
 </div>
-<details class="more"><summary>고급 설정 (기납부세액·기타 공제·기준일)</summary>
+</div>
+<details class="more"${i.special ? " open" : ""}><summary>고급 설정 (직종·기준일)</summary>
+${job}
+<div data-when="tab=tax|net"${t === "w33" ? " hidden" : ""}>
 ${money({ name: "otherDeduction", label: "기타 소득공제", value: i.otherDeduction, errors, optional: true })}
 ${money({ name: "prepaid", label: "기납부 소득세 직접 입력", value: i.prepaidOverride ?? "", errors, optional: true, hint: "비워 두면 연 수입 × 원천징수 소득세율" })}
-${dateInput({ name: "asOf", label: "기준일", value: i.asOf, errors })}
-</details>
-</div>`;
+</div>
+${dateInput({ name: "asOf", label: "기준일", value: i.asOf, errors, hint: "원천징수 세율은 일한 날이 아니라 돈을 받는 날 기준이에요." })}
+</details>`;
 }

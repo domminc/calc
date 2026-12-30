@@ -402,6 +402,19 @@ test.describe("새 디자인: 테마·슬라이더·빠른 계산·탭바·법�
     expect(r.cell).toBeCloseTo(r.track - r.trackInset, 0);
   });
 
+  test("E84e 결과 카드 안의 막대·표·안내가 카드 밖으로 나가지 않는다", async ({ page }) => {
+    for (const path of ["/salary", "/payroll", "/insurance", "/freelancer", "/yearend"]) {
+      await page.goto(`${path}?asOf=${AS_OF}`);
+      const out = await page.evaluate(() => {
+        const card = document.querySelector(".result-inner")!.getBoundingClientRect();
+        return [...document.querySelectorAll(".result-inner > *")]
+          .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > card.right - 7 || r.left < card.left + 7); })
+          .map((e) => e.getAttribute("class") ?? e.tagName);
+      });
+      expect(out, path).toEqual([]);
+    }
+  });
+
   test("E84b 인쇄: 다크 테마에서도 흰 종이·검은 글자로 인쇄된다", async ({ page }) => {
     await page.goto(`/salary?asOf=${AS_OF}`);
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
