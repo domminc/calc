@@ -132,6 +132,13 @@ test.describe("레이아웃 깨짐 방지", () => {
 
   test("E92 '곧 바뀌는 것' 안내 바는 아래 결과 영역과 오른쪽 끝이 맞는다", async ({ page }) => {
     await page.goto(`/salary?asOf=${AS_OF}`);
+    // 다음 연도 세트가 없는 시기(예: 2027년 초)에는 서버가 바를 그리지 않는다 → 같은 마크업(pages.ts upcomingBox)을 넣어 정렬 CSS 를 계속 검사한다
+    if (BEFORE_2027) await expect(page.locator(".upcoming")).toHaveCount(1);
+    else if ((await page.locator(".upcoming").count()) === 0) {
+      await page.locator(".page-head").evaluate((el) => {
+        el.insertAdjacentHTML("beforeend", '<details class="upcoming"><summary><b>2028-01-01부터 바뀌어요</b><span class="muted">확정 1건</span></summary><div class="u-body"><span>항목</span></div></details>');
+      });
+    }
     const [u, r] = await Promise.all([page.locator(".upcoming").boundingBox(), page.locator("#result").boundingBox()]);
     expect(u && r).toBeTruthy();
     expect(Math.abs(u!.x + u!.width - (r!.x + r!.width))).toBeLessThanOrEqual(2);
@@ -206,7 +213,7 @@ test.describe("SEO·기준 페이지", () => {
 
   test("E41 계산 기준: 미확정 항목 11개와 간이세액표 구간 수가 공개된다", async ({ page }) => {
     await page.goto("/basis");
-    for (const id of ["U1", "U2", "U3", "U4", "U5", "U6", "U8", "U11", "U12", "U13"]) await expect(page.getByRole("cell", { name: id, exact: true })).toBeVisible();
+    for (const id of ["U1", "U2", "U3", "U5", "U6", "U8", "U11", "U12", "U13"]) await expect(page.getByRole("cell", { name: id, exact: true })).toBeVisible();
     await expect(page.getByRole("cell", { name: "U7", exact: true })).toHaveCount(0); // 상·하한은 고시 원문으로 확정
     await expect(page.locator("body")).toContainText("646개 구간");
     await expect(page.locator("body")).toContainText("1,400만원 이하".replace("만원 이하", "") === "" ? "" : "6%");

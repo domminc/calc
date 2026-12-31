@@ -78,6 +78,14 @@ describe("시행일 기준 요율 세트 (법이 바뀌면 시행일에 맞춰 �
     expect(notes("2027-01-01", 40).pay).toBeUndefined();
   });
 
+  it("UT-R17 산재보험 평균 요율은 2027년에도 1.47% (고용노동부 고시 2026-12-31, 동결)", () => {
+    for (const asOf of ["2026-12-31", "2027-01-01"]) {
+      const { rates } = resolveRates(asOf).set;
+      expect(rates.wci.verified.defaultRate).toBe(true);
+      expect(calcInsurance(rates, { taxableMonthly: 3_000_000, asOf }).rows.find((r) => r.key === "wci")!.employer).toBe(44_100);
+    }
+  });
+
   it("UT-R5 연봉 계산이 기준일에 따라 달라지고, 2027 에는 잠정 안내가 붙는다", () => {
     const p = (asOf: string) => parseSalaryInput({ annual: 40_000_000, asOf }).value;
     const n26 = calcSalary(p("2026-10-10")).netMonthly;
@@ -85,7 +93,8 @@ describe("시행일 기준 요율 세트 (법이 바뀌면 시행일에 맞춰 �
     expect(n27).toBeLessThan(n26);
     const out = compute("salary", { annual: 40_000_000, asOf: "2027-03-01" });
     expect(out.html).toContain("2027년 요율은 일부만 확정돼 있어요");
-    expect(out.html).toContain("산재보험 요율"); // 확정 전 항목
+    expect(out.html).toContain("근로소득 간이세액표 개정"); // 확정 전 항목
+    expect(out.html).not.toContain("산재보험 요율"); // 확정되어 잠정 목록에서 빠짐
     expect(out.html).not.toContain("고용보험료율"); // 확정되어 잠정 목록에서 빠짐
     expect(out.html).toContain("건강보험료 × 13.90%"); // 확정된 2027 장기요양 비율
     expect(compute("salary", { annual: 40_000_000, asOf: "2026-10-10" }).html).not.toContain("일부만 확정");
