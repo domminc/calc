@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { app } from "../../src/server/app.ts";
+import { resolveRates, todayKst } from "../../src/core/rates.ts";
 import type { Env } from "../../src/server/env.ts";
 
 const env = { ASSETS: { fetch: async () => new Response("asset") } } as unknown as Env;
@@ -30,7 +31,9 @@ describe("페이지 스모크", () => {
   it("SM-04 health / robots / sitemap", async () => {
     const h = (await (await get("/api/health")).json()) as Record<string, unknown>;
     expect(h.상태).toBe("정상");
-    expect(h.기준연도).toBe(2026);
+    // 해가 바뀌면 자동으로 다음 세트가 된다 — 연도를 고정하지 않고 오늘(KST)의 세트와 비교한다
+    expect(h.기준일).toBe(todayKst());
+    expect(h.기준연도).toBe(resolveRates(todayKst()).set.year);
     expect(await (await get("/robots.txt")).text()).toContain("Sitemap:");
     expect(await (await get("/sitemap.xml")).text()).toContain("/salary/table/4000");
   });

@@ -17,7 +17,6 @@ function unverified(rates: ReturnType<typeof resolveRates>["set"]["rates"]): { i
     { id: "U1", item: "국민연금 보험료 단수처리", assumption: `${rates.nps.premiumUnit}원 미만 절사`, impact: "±10원" },
     { id: "U2", item: "건강보험료 근로자 반분 시 단수", assumption: "전체 보험료(상·하한 적용) ÷ 2 후 10원 미만 절사", impact: "±10원" },
     { id: "U3", item: "고용보험료 단수처리", assumption: `${rates.ei.premiumUnit}원 미만 절사`, impact: "±10원" },
-    { id: "U4", item: `산재보험 평균 요율 ${pct(rates.wci.defaultRate)}`, assumption: "업종별 요율을 직접 입력하는 것을 권장", impact: "사업주 부담만" },
     { id: "U5", item: `${w3.total} 원천징수 단수`, assumption: "소득세·지방소득세 각각 원 미만 절사", impact: "±수 원" },
     { id: "U6", item: `단순경비율 기본값 ${pct(rates.freelancer.defaultSimpleExpenseRate)}`, assumption: "예시값. 업종별 고시값으로 직접 입력", impact: "프리랜서 세액" },
     { id: "U8", item: "간이세액표 10,000천원 초과 구간 단수", assumption: "별표2 말미 계산식 결과를 10원 미만 절사", impact: "월 과세급여 1,000만원 초과에서 ±10원" },

@@ -1,12 +1,12 @@
 {
- "checkedAt": "2026-12-31",
+ "checkedAt": "2027-01-01",
  "laws": {
   "소득세법": [
    {
     "status": "현행",
-    "mst": "280405",
-    "promulgated": "20251223",
-    "effective": "20260701",
+    "mst": "292829",
+    "promulgated": "20261222",
+    "effective": "20270101",
     "kind": "일부개정"
    },
    {
@@ -27,20 +27,6 @@
     "status": "시행예정",
     "mst": "267581",
     "promulgated": "20241231",
-    "effective": "20270101",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "280405",
-    "promulgated": "20251223",
-    "effective": "20270101",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "292829",
-    "promulgated": "20261222",
     "effective": "20270101",
     "kind": "일부개정"
    },
@@ -117,6 +103,13 @@
   ],
   "소득세법 시행령": [
    {
+    "status": "현행",
+    "mst": "293911",
+    "promulgated": "20261231",
+    "effective": "20270101",
+    "kind": "타법개정"
+   },
+   {
     "status": "시행예정",
     "mst": "269541",
     "promulgated": "20250228",
@@ -142,20 +135,6 @@
     "mst": "283631",
     "promulgated": "20260227",
     "effective": "20260701",
-    "kind": "일부개정"
-   },
-   {
-    "status": "현행",
-    "mst": "293357",
-    "promulgated": "20261229",
-    "effective": "20261229",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "241175",
-    "promulgated": "20220308",
-    "effective": "20270101",
     "kind": "일부개정"
    },
    {
@@ -195,13 +174,6 @@
    },
    {
     "status": "시행예정",
-    "mst": "293911",
-    "promulgated": "20261231",
-    "effective": "20270101",
-    "kind": "타법개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "269541",
     "promulgated": "20250228",
     "effective": "20280101",
@@ -210,17 +182,10 @@
   ],
   "소득세법 시행규칙": [
    {
-    "status": "시행예정",
+    "status": "현행",
     "mst": "284987",
     "promulgated": "20260320",
-    "effective": "20260701",
-    "kind": "일부개정"
-   },
-   {
-    "status": "현행",
-    "mst": "286379",
-    "promulgated": "20260522",
-    "effective": "20260701",
+    "effective": "20270101",
     "kind": "일부개정"
    },
    {
@@ -250,13 +215,6 @@
     "promulgated": "20241231",
     "effective": "20270101",
     "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "284987",
-    "promulgated": "20260320",
-    "effective": "20270101",
-    "kind": "일부개정"
    }
   ],
   "지방세법": [
@@ -264,7 +222,7 @@
     "status": "현행",
     "mst": "282559",
     "promulgated": "20251231",
-    "effective": "20260701",
+    "effective": "20270101",
     "kind": "일부개정"
    },
    {
@@ -283,13 +241,6 @@
    },
    {
     "status": "시행예정",
-    "mst": "282559",
-    "promulgated": "20251231",
-    "effective": "20270101",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "289387",
     "promulgated": "20260908",
     "effective": "20270909",
@@ -299,9 +250,9 @@
   "조세특례제한법": [
    {
     "status": "현행",
-    "mst": "284389",
-    "promulgated": "20260317",
-    "effective": "20260918",
+    "mst": "292935",
+    "promulgated": "20261222",
+    "effective": "20270101",
     "kind": "타법개정"
    },
    {
@@ -324,27 +275,6 @@
     "promulgated": "20251223",
     "effective": "20270101",
     "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "292831",
-    "promulgated": "20261222",
-    "effective": "20270101",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "292909",
-    "promulgated": "20261222",
-    "effective": "20270101",
-    "kind": "타법개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "292935",
-    "promulgated": "20261222",
-    "effective": "20270101",
-    "kind": "타법개정"
    },
    {
     "status": "시행예정",
@@ -420,9 +350,9 @@
   "조세특례제한법 시행령": [
    {
     "status": "현행",
-    "mst": "292453",
-    "promulgated": "20261202",
-    "effective": "20261203",
+    "mst": "293949",
+    "promulgated": "20261231",
+    "effective": "20270101",
     "kind": "타법개정"
    },
    {
@@ -431,13 +361,6 @@
     "promulgated": "20260227",
     "effective": "20270101",
     "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "293949",
-    "promulgated": "20261231",
-    "effective": "20270101",
-    "kind": "타법개정"
    }
   ],
   "국민연금법": [
@@ -445,20 +368,13 @@
     "status": "현행",
     "mst": "291347",
     "promulgated": "20261020",
-    "effective": "20261020",
+    "effective": "20270101",
     "kind": "일부개정"
    },
    {
     "status": "시행예정",
     "mst": "286165",
     "promulgated": "20260526",
-    "effective": "20270101",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "291347",
-    "promulgated": "20261020",
     "effective": "20270101",
     "kind": "일부개정"
    },
@@ -489,13 +405,6 @@
     "status": "현행",
     "mst": "293449",
     "promulgated": "20261229",
-    "effective": "20261229",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "293449",
-    "promulgated": "20261229",
     "effective": "20270101",
     "kind": "일부개정"
    }
@@ -503,13 +412,6 @@
   "국민건강보험법": [
    {
     "status": "현행",
-    "mst": "280447",
-    "promulgated": "20251223",
-    "effective": "20261224",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "286213",
     "promulgated": "20260526",
     "effective": "20270101",
@@ -518,30 +420,23 @@
   ],
   "국민건강보험법 시행령": [
    {
-    "status": "시행예정",
-    "mst": "289701",
-    "promulgated": "20260915",
-    "effective": "20261224",
-    "kind": "일부개정"
-   },
-   {
     "status": "현행",
-    "mst": "293043",
-    "promulgated": "20261223",
-    "effective": "20261224",
-    "kind": "타법개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "289701",
-    "promulgated": "20260915",
+    "mst": "293993",
+    "promulgated": "20261231",
     "effective": "20270101",
     "kind": "일부개정"
    },
    {
     "status": "시행예정",
-    "mst": "293993",
-    "promulgated": "20261231",
+    "mst": "289701",
+    "promulgated": "20260915",
+    "effective": "20261224",
+    "kind": "일부개정"
+   },
+   {
+    "status": "시행예정",
+    "mst": "289701",
+    "promulgated": "20260915",
     "effective": "20270101",
     "kind": "일부개정"
    }
@@ -558,13 +453,6 @@
   "노인장기요양보험법 시행령": [
    {
     "status": "현행",
-    "mst": "286011",
-    "promulgated": "20260512",
-    "effective": "20260512",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "293457",
     "promulgated": "20261229",
     "effective": "20270101",
@@ -574,13 +462,6 @@
   "고용보험법": [
    {
     "status": "현행",
-    "mst": "286253",
-    "promulgated": "20260526",
-    "effective": "20261127",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "284449",
     "promulgated": "20260317",
     "effective": "20270101",
@@ -597,13 +478,6 @@
   "고용보험법 시행령": [
    {
     "status": "현행",
-    "mst": "288717",
-    "promulgated": "20260818",
-    "effective": "20260918",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "293995",
     "promulgated": "20261231",
     "effective": "20270101",
@@ -629,13 +503,6 @@
   "산업재해보상보험법 시행령": [
    {
     "status": "현행",
-    "mst": "287491",
-    "promulgated": "20260630",
-    "effective": "20260701",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "294001",
     "promulgated": "20261231",
     "effective": "20270101",
@@ -645,13 +512,6 @@
   "고용보험 및 산업재해보상보험의 보험료징수 등에 관한 법률": [
    {
     "status": "현행",
-    "mst": "285369",
-    "promulgated": "20260407",
-    "effective": "20261008",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "284441",
     "promulgated": "20260317",
     "effective": "20270101",
@@ -661,13 +521,6 @@
   "고용보험 및 산업재해보상보험의 보험료징수 등에 관한 법률 시행령": [
    {
     "status": "현행",
-    "mst": "280527",
-    "promulgated": "20251223",
-    "effective": "20251223",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "293683",
     "promulgated": "20261231",
     "effective": "20270101",
@@ -695,20 +548,6 @@
   "근로기준법": [
    {
     "status": "현행",
-    "mst": "286771",
-    "promulgated": "20260609",
-    "effective": "20261210",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
-    "mst": "284443",
-    "promulgated": "20260317",
-    "effective": "20270101",
-    "kind": "타법개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "285279",
     "promulgated": "20260407",
     "effective": "20270101",
@@ -725,13 +564,6 @@
   "근로기준법 시행령": [
    {
     "status": "현행",
-    "mst": "292561",
-    "promulgated": "20261207",
-    "effective": "20261208",
-    "kind": "일부개정"
-   },
-   {
-    "status": "시행예정",
     "mst": "293997",
     "promulgated": "20261231",
     "effective": "20270101",
